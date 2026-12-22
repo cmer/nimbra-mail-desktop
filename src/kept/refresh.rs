@@ -6,6 +6,7 @@ use crate::tally::Counts;
 use anyhow::Result;
 use nimbra_core::listing;
 use nimbra_core::mailstore::{self, MailStore, Page};
+use std::collections::HashSet;
 
 /// What a check of the open mailbox, kept in the account's store, asks for: taken on the
 /// main thread, loaded off it (`load`).
@@ -18,8 +19,15 @@ pub(super) struct Refresh {
     /// Asked by a reload: the mailbox's first page is listed afresh from the server
     /// (`mailstore::relist_kept`), putting right what the change feed missed.
     pub relist: bool,
-    /// How many rows to list: as many as are shown, a page at least.
+    /// How many rows to list: as many as are shown, a page at least, no further than the
+    /// store reads at once (`kept::check_depth`).
     pub depth: usize,
+    /// The rows shown below `depth`, which a check keeps as they are (`with_rows_below`),
+    /// and how far down the list goes with them. When the change feed changes or takes
+    /// out one of them, the check lists down to it this time, or the row would stay as it
+    /// was (taken out, or moved out of the mailbox, elsewhere).
+    pub below: HashSet<String>,
+    pub listed: usize,
     /// The mailbox's first listing this session: the account's address comes with it.
     pub first: bool,
     /// A JMAP account: an empty store starts from one batched request
@@ -110,13 +118,18 @@ impl Refresh {
         // page. Nothing is missed meanwhile: a first page takes the feed's point first.
         let first =
             !self.relist && never_listed(&db.page_of(self.view, label, None, 1, self.messages)?);
+        let mut depth = self.depth;
         let (synced_counts, changed) = if first {
             (None, 0)
         } else {
             let synced = mailstore::sync(client, db, wanted)?;
+            let mut touched = synced.changed.iter().chain(&synced.gone);
+            if touched.any(|id| self.below.contains(id)) {
+                depth = depth.max(self.listed);
+            }
             (synced.counts, synced.changed.len() + synced.gone.len())
         };
-        let page = super::rows_down_to(client, db, self.view, label, self.depth, self.messages)?;
+        let page = super::rows_down_to(client, db, self.view, label, depth, self.messages)?;
         let counts = match synced_counts {
             Some(counts) => counts,
             None if !after && self.count && (self.need_labels || page.fetched) => {
@@ -155,6 +168,8 @@ mod tests {
             label: None,
             messages: false,
             depth: listing::PAGE,
+            below: HashSet::new(),
+            listed: 0,
             first,
             jmap: true,
             known_email: Some("known@example.com".into()),

@@ -125,6 +125,15 @@ pub(super) fn page_of(
 /// The most rows the store reads at once (`mailstore::page`).
 const MOST_AT_ONCE: usize = 500;
 
+/// How deep a check lists a mailbox again when `listed` of its rows are listed: as far as
+/// it is scrolled, but no further than the store reads at once. The rows below stay as they
+/// are (`with_rows_below`). Read as deep as listed, a check fed the next one: the rows it
+/// kept below its answer counted toward the next one's depth, so every check read further
+/// and the list grew with each one.
+pub(super) fn check_depth(listed: usize) -> usize {
+    listed.clamp(listing::PAGE, MOST_AT_ONCE)
+}
+
 /// A mailbox's newest rows, `count` of them however many that is: its first page
 /// (`page_of`), then on from it for as long as the store has them. Only the first page asks
 /// the server, so checking a long list costs no more requests than a short one. Blocking
@@ -1261,7 +1270,13 @@ impl Nimbra {
                 .counted
                 .is_none_or(|at| !at.stands(self.changes_seen()));
         let known_ids = listing::count_ids(self.labels.iter().map(|l| l.id.as_str()));
-        let depth = self.listed().len().max(listing::PAGE);
+        let listed = self.listed_rows().count();
+        let depth = check_depth(listed);
+        let below = self
+            .listed_rows()
+            .skip(depth)
+            .filter_map(|mail| mail.id.clone())
+            .collect();
         let messages = self.messages_in(view);
         // Once shown from the kept mail, checked against the server too, not only the
         // change feed: once a session, and at each reload.
@@ -1272,6 +1287,8 @@ impl Nimbra {
             label,
             messages,
             depth,
+            below,
+            listed,
             first,
             jmap,
             known_email,
@@ -2174,6 +2191,29 @@ mod tests {
         let mut rows = listed.to_vec();
         let next = with_rows_below(&mut rows, Some(checked.clone()), listed.iter(), Some(&from));
         assert_eq!((ids(&rows).len(), next), (4, Some(checked)));
+    }
+
+    /// A list with rows older than the kept mail (a page past the window) grew by a page at
+    /// every check, down to every row kept (core#297).
+    #[test]
+    fn checks_list_no_deeper_than_they_did_before() {
+        let kept: Vec<Mail> = (0..5_000)
+            .map(|at| row(&format!("s{at}"), "", 10_000 - at))
+            .collect();
+        let past = (0..100).map(|at| row(&format!("p{at}"), "", 100 - at));
+        let mut listed: Vec<Mail> = kept[..500].iter().cloned().chain(past).collect();
+        let from = kept_token("from");
+        for _ in 0..5 {
+            // A check: the kept mail's newest rows, as deep as `check_depth` says.
+            let depth = check_depth(listed.len());
+            let mut rows = kept[..depth].to_vec();
+            let next = Some(kept_token("next"));
+            with_rows_below(&mut rows, next, listed.iter(), Some(&from));
+            listed = rows;
+        }
+        assert_eq!(listed.len(), 600);
+        assert_eq!(check_depth(listed.len()), 500);
+        assert_eq!(check_depth(3), listing::PAGE);
     }
 
     #[test]
