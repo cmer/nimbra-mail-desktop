@@ -10,6 +10,7 @@ use std::time::Duration;
 use nimbra_core::store::Store;
 use serde::{Deserialize, Serialize};
 
+use super::actions::Action;
 use super::cheapest::{self, Listed};
 use super::http;
 use super::model::{AiError, Model};
@@ -154,11 +155,17 @@ pub struct Settings {
     pub picked: Vec<Provider>,
     /// The providers whose "your mail goes to …" notice the user has accepted.
     pub acknowledged: Vec<Provider>,
+    /// The providers whose notice the user has accepted with Write like me on, which says
+    /// that emails they sent go too (`voice`). This computer's own, as `acknowledged` is.
+    pub voice_acknowledged: Vec<Provider>,
     /// The language last translated into, offered first next time.
     pub last_language: String,
     /// The longest answer a model may give, in tokens, its thinking included
     /// (`answer_limit`).
     pub limit: u32,
+    /// Whether what is written should sound like the user: a few emails they sent go with
+    /// the request (`voice.rs`).
+    pub voice: bool,
 }
 
 impl Default for Settings {
@@ -182,8 +189,10 @@ impl Default for Settings {
             keys: Vec::new(),
             picked: Vec::new(),
             acknowledged: Vec::new(),
+            voice_acknowledged: Vec::new(),
             last_language: String::new(),
             limit: DEFAULT_LIMIT,
+            voice: false,
         }
     }
 }
@@ -198,6 +207,7 @@ impl Settings {
             antigravity_path: None,
             keys: Vec::new(),
             acknowledged: Vec::new(),
+            voice_acknowledged: Vec::new(),
             ..self.clone()
         }
     }
@@ -212,6 +222,7 @@ impl Settings {
             antigravity_path: here.antigravity_path.clone(),
             keys: here.keys.clone(),
             acknowledged: here.acknowledged.clone(),
+            voice_acknowledged: here.voice_acknowledged.clone(),
             ..self
         }
     }
@@ -230,6 +241,37 @@ impl Settings {
     /// Whether the chosen provider's data notice still has to be shown before a request.
     pub fn needs_notice(&self) -> bool {
         !self.stays_local() && !self.acknowledged.contains(&self.provider)
+    }
+
+    /// Whether `action` sends the user's own emails too (Write like me), to a provider off
+    /// this machine whose notice hasn't said so yet.
+    pub fn needs_voice_notice(&self, action: &Action) -> bool {
+        self.voice
+            && action.writes_as_the_user()
+            && !self.stays_local()
+            && !self.voice_acknowledged.contains(&self.provider)
+    }
+
+    /// Whether a notice has to be shown before `action` runs.
+    pub fn needs_notice_for(&self, action: &Action) -> bool {
+        self.needs_notice() || self.needs_voice_notice(action)
+    }
+
+    /// Whether the notice before `action` says the user's own emails go too.
+    pub fn notice_says_voice(&self, action: &Action) -> bool {
+        self.voice && action.writes_as_the_user()
+    }
+
+    /// The notice before `action` was accepted: the provider is agreed to, and with the
+    /// user's own emails when it said so.
+    pub fn accept_notice(&mut self, action: &Action) {
+        let provider = self.provider;
+        if !self.acknowledged.contains(&provider) {
+            self.acknowledged.push(provider);
+        }
+        if self.notice_says_voice(action) && !self.voice_acknowledged.contains(&provider) {
+            self.voice_acknowledged.push(provider);
+        }
     }
 
     /// What keeps the chosen provider from working, if anything. Cheap: no network, no
@@ -661,6 +703,48 @@ mod tests {
         assert!(s.needs_notice());
         s.acknowledged.push(Provider::Anthropic);
         assert!(!s.needs_notice());
+    }
+
+    #[test]
+    fn write_like_me_asks_again_before_the_users_emails_go() {
+        let mut s = Settings {
+            on: true,
+            provider: Provider::Anthropic,
+            acknowledged: vec![Provider::Anthropic],
+            ..Default::default()
+        };
+        let write = Action::Write {
+            instruction: "yes".into(),
+        };
+        assert!(!s.needs_notice_for(&write));
+        s.voice = true;
+        // Accepted before the switch was on: it said nothing of the user's emails.
+        assert!(s.needs_notice_for(&write) && s.notice_says_voice(&write));
+        // A correction sends none of them.
+        assert!(!s.needs_notice_for(&Action::FixGrammar));
+        assert!(!s.notice_says_voice(&Action::FixGrammar));
+        s.accept_notice(&write);
+        assert!(!s.needs_notice_for(&write));
+        assert_eq!(s.voice_acknowledged, [Provider::Anthropic]);
+        // Another provider off this machine asks for both.
+        s.provider = Provider::OpenAi;
+        assert!(s.needs_notice() && s.needs_voice_notice(&write));
+        s.accept_notice(&Action::FixGrammar);
+        assert!(!s.needs_notice() && s.needs_voice_notice(&write));
+        // On this machine nothing is asked.
+        s.provider = Provider::Local;
+        assert!(!s.needs_notice_for(&write));
+        // A backup carries neither.
+        let file = s.for_backup();
+        assert!(file.voice_acknowledged.is_empty());
+        let here = Settings {
+            voice_acknowledged: vec![Provider::Codex],
+            ..Default::default()
+        };
+        assert_eq!(
+            file.restored_over(&here).voice_acknowledged,
+            [Provider::Codex]
+        );
     }
 
     #[test]

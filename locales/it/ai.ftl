@@ -29,6 +29,10 @@ settings-ai-provider-label = Fornitore
 settings-ai-stays-local = Resta su questo { -device }: la tua posta non viene inviata da nessuna parte.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Invia la posta su cui chiedi a { $provider }, secondo i suoi termini.
+settings-ai-voice = Scrivi come me
+settings-ai-voice-detail-local = Mostra al modello fino a 10 email che hai inviato, così ciò che scrive suona come te. Restano su questo { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Mostra al modello fino a 10 email che hai inviato, così ciò che scrive suona come te. Vengono inviate a { $provider } con la tua richiesta.
 settings-ai-address = Indirizzo
 settings-ai-address-local-detail = Dove Ollama, LM Studio, llama.cpp o Jan è in ascolto su questo { -device }.
 settings-ai-address-detail = L’indirizzo compatibile con OpenAI del servizio, che inizia con https://.
@@ -96,6 +100,11 @@ ai-card-summary = Riassunto
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Traduzione · { $language }
 ai-card-thinking = Sto pensando…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] come { $count } delle tue email
+   *[other] come { $count } delle tue email
+}
 ai-card-copy = Copia
 ai-card-again = Riprova
 ai-card-close = Chiudi
@@ -142,6 +151,8 @@ ai-chip-decline = Rifiuta con cortesia
 ai-chip-more-time = Chiedi più tempo
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ciò che hai scritto, e la conversazione a cui rispondi, vengono inviati a { $provider }, secondo i suoi termini. Te lo chiediamo una volta sola.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Ciò che hai scritto, la conversazione a cui rispondi e fino a 10 email che hai già inviato, come esempi di come scrivi, vengono inviati a { $provider }, secondo i suoi termini. Te lo chiediamo una volta sola.
 ai-review-nothing = Prima scrivi qualcosa, o seleziona il testo da cambiare.
 ai-review-replace = Sostituisci
 ai-review-insert = Inserisci

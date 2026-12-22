@@ -31,6 +31,10 @@ settings-ai-provider-label = Palveluntarjoaja
 settings-ai-stays-local = Pysyy tässä { -device }: sähköpostiasi ei lähetetä minnekään.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Lähettää viestit, joista kysyt, palveluun { $provider } sen ehdoin.
+settings-ai-voice = Kirjoita kuten minä
+settings-ai-voice-detail-local = Näyttää mallille enintään 10 lähettämääsi viestiä, jotta sen tekstit kuulostavat sinulta. Ne pysyvät tässä { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Näyttää mallille enintään 10 lähettämääsi viestiä, jotta sen tekstit kuulostavat sinulta. Ne lähetetään pyyntösi mukana palveluun { $provider }.
 settings-ai-address = Osoite
 settings-ai-address-local-detail = Osoite, jossa Ollama, LM Studio, llama.cpp tai Jan kuuntelee tässä { -device }.
 settings-ai-address-detail = Palvelun OpenAI-yhteensopiva osoite, joka alkaa https://.
@@ -98,6 +102,11 @@ ai-card-summary = Tiivistelmä
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Käännös · { $language }
 ai-card-thinking = Mietitään…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] mallina { $count } viestisi
+   *[other] mallina { $count } viestiäsi
+}
 ai-card-copy = Kopioi
 ai-card-again = Yritä uudelleen
 ai-card-close = Sulje
@@ -144,6 +153,8 @@ ai-chip-decline = Kieltäydy kohteliaasti
 ai-chip-more-time = Pyydä lisäaikaa
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Tämä lähettää kirjoittamasi tekstin ja keskustelun, johon vastaat, palveluun { $provider } sen ehdoin. Tätä kysytään vain kerran.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Tämä lähettää kirjoittamasi tekstin, keskustelun, johon vastaat, ja enintään 10 aiemmin lähettämääsi viestiä esimerkkeinä kirjoitustavastasi palveluun { $provider } sen ehdoin. Tätä kysytään vain kerran.
 ai-review-nothing = Kirjoita ensin jotain tai valitse muutettava teksti.
 ai-review-replace = Korvaa
 ai-review-insert = Lisää

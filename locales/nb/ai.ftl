@@ -29,6 +29,10 @@ settings-ai-provider-label = Leverandør
 settings-ai-stays-local = Blir på denne { -device }: e-posten din sendes ingen steder.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Sender e-posten du spør om til { $provider }, på deres vilkår.
+settings-ai-voice = Skriv som meg
+settings-ai-voice-detail-local = Viser modellen opptil 10 e-poster du har sendt, så det den skriver, høres ut som deg. De blir på denne { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Viser modellen opptil 10 e-poster du har sendt, så det den skriver, høres ut som deg. De sendes til { $provider } sammen med forespørselen din.
 settings-ai-address = Adresse
 settings-ai-address-local-detail = Der Ollama, LM Studio, llama.cpp eller Jan lytter på denne { -device }.
 settings-ai-address-detail = Tjenestens OpenAI-kompatible adresse, som begynner med https://.
@@ -84,6 +88,11 @@ ai-card-summary = Sammendrag
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Oversettelse · { $language }
 ai-card-thinking = Tenker…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] som { $count } av e-postene dine
+   *[other] som { $count } av e-postene dine
+}
 ai-card-copy = Kopier
 ai-card-again = Prøv igjen
 ai-card-close = Lukk
@@ -130,6 +139,8 @@ ai-chip-decline = Avslå høflig
 ai-chip-more-time = Be om mer tid
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Dette sender det du har skrevet, og samtalen du svarer på, til { $provider }, på deres vilkår. Du blir bare spurt én gang.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Dette sender det du har skrevet, samtalen du svarer på, og opptil 10 e-poster du har sendt før, som eksempler på hvordan du skriver, til { $provider }, på deres vilkår. Du blir bare spurt én gang.
 ai-review-nothing = Skriv noe først, eller merk teksten som skal endres.
 ai-review-replace = Erstatt
 ai-review-insert = Sett inn

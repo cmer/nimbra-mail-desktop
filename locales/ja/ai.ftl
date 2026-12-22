@@ -29,6 +29,10 @@ settings-ai-provider-label = プロバイダ
 settings-ai-stays-local = この{ -device }内で完結し、メールはどこにも送信されません。
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = 質問したメールを{ $provider }に送信します。送信先の利用規約が適用されます。
+settings-ai-voice = 自分らしく書く
+settings-ai-voice-detail-local = 送信済みのメールを最大10通モデルに見せ、あなたらしい文章にします。メールはこの{ -device }内にとどまります。
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = 送信済みのメールを最大10通モデルに見せ、あなたらしい文章にします。メールは依頼と一緒に{ $provider }に送信されます。
 settings-ai-address = アドレス
 settings-ai-address-local-detail = この{ -device }でOllama、LM Studio、llama.cpp、Janが待ち受けているアドレスです。
 settings-ai-address-detail = サービスのOpenAI互換アドレス（https://で始まるもの）です。
@@ -84,6 +88,10 @@ ai-card-summary = 要約
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = 翻訳 · { $language }
 ai-card-thinking = 考え中…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+   *[other] あなたのメール{ $count }通を参考
+}
 ai-card-copy = コピー
 ai-card-again = もう一度試す
 ai-card-close = 閉じる
@@ -130,6 +138,8 @@ ai-chip-decline = 丁寧に断る
 ai-chip-more-time = 時間をもらう
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 書いた内容と返信先の会話を{ $provider }に送信します。送信先の利用規約が適用されます。確認は今回だけです。
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = 書いた内容、返信先の会話、そして書き方の例として過去に送信したメール最大10通を{ $provider }に送信します。送信先の利用規約が適用されます。確認は今回だけです。
 ai-review-nothing = 先に何か書くか、変更するテキストを選択してください。
 ai-review-replace = 置き換え
 ai-review-insert = 挿入

@@ -313,13 +313,14 @@ impl Nimbra {
         cx.spawn(async move |this, cx| {
             use futures::StreamExt as _;
             while let Some(update) = running.updates.next().await {
-                let ended = !matches!(update, Update::Text(_));
+                let ended = !matches!(update, Update::Text(_) | Update::Voice(_));
                 let live = this
                     .update(cx, |this, cx| {
                         let Some(card) = this.ai_cards.iter_mut().find(|c| c.run == run) else {
                             return false;
                         };
                         match update {
+                            Update::Voice(_) => {}
                             Update::Text(text) => card.text.push_str(&text),
                             Update::Done | Update::Cut => {
                                 card.text = prompt::tidy(&card.text);

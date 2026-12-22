@@ -29,6 +29,10 @@ settings-ai-provider-label = Provider
 settings-ai-stays-local = Stays on this { -device }: your mail isn't sent anywhere.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Sends the mail you ask about to { $provider }, under its terms.
+settings-ai-voice = Write like me
+settings-ai-voice-detail-local = Shows the model up to 10 emails you sent, so what it writes sounds like you. They stay on this { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Shows the model up to 10 emails you sent, so what it writes sounds like you. They are sent to { $provider } with your request.
 settings-ai-address = Address
 settings-ai-address-local-detail = Where Ollama, LM Studio, llama.cpp or Jan listens on this { -device }.
 settings-ai-address-detail = The service's OpenAI-compatible address, starting with https://.
@@ -84,6 +88,11 @@ ai-card-summary = Summary
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Translation · { $language }
 ai-card-thinking = Thinking…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] like { $count } of your emails
+   *[other] like { $count } of your emails
+}
 ai-card-copy = Copy
 ai-card-again = Try again
 ai-card-close = Close
@@ -130,6 +139,8 @@ ai-chip-decline = Decline politely
 ai-chip-more-time = Ask for more time
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = This sends what you wrote, and the conversation you reply to, to { $provider }, under its terms. You'll be asked only once.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = This sends what you wrote, the conversation you reply to, and up to 10 emails you sent before, as examples of how you write, to { $provider }, under its terms. You'll be asked only once.
 ai-review-nothing = Write something first, or select the text to change.
 ai-review-replace = Replace
 ai-review-insert = Insert

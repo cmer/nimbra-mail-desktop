@@ -29,6 +29,10 @@ settings-ai-provider-label = Furnizor
 settings-ai-stays-local = Rămâne pe acest { -device }: e-mailurile dumneavoastră nu sunt trimise nicăieri.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Trimite e-mailurile despre care întrebați către { $provider }, conform condițiilor sale.
+settings-ai-voice = Scrie ca mine
+settings-ai-voice-detail-local = Arată modelului până la 10 e-mailuri pe care le-ați trimis, pentru ca textele lui să sune ca ale dumneavoastră. Rămân pe acest { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Arată modelului până la 10 e-mailuri pe care le-ați trimis, pentru ca textele lui să sune ca ale dumneavoastră. Sunt trimise către { $provider } odată cu cererea.
 settings-ai-address = Adresă
 settings-ai-address-local-detail = Unde ascultă Ollama, LM Studio, llama.cpp sau Jan pe acest { -device }.
 settings-ai-address-detail = Adresa compatibilă OpenAI a serviciului, care începe cu https://.
@@ -84,6 +88,12 @@ ai-card-summary = Rezumat
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Traducere · { $language }
 ai-card-thinking = Se gândește…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] după { $count } e-mail al dumneavoastră
+    [few] după { $count } e-mailuri ale dumneavoastră
+   *[other] după { $count } de e-mailuri ale dumneavoastră
+}
 ai-card-copy = Copiază
 ai-card-again = Încearcă din nou
 ai-card-close = Închide
@@ -130,6 +140,8 @@ ai-chip-decline = Refuză politicos
 ai-chip-more-time = Cere mai mult timp
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ce ați scris, împreună cu conversația la care răspundeți, va fi trimis către { $provider }, conform condițiilor sale. Veți fi întrebat o singură dată.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Ce ați scris, conversația la care răspundeți și până la 10 e-mailuri trimise anterior, ca exemple de cum scrieți, vor fi trimise către { $provider }, conform condițiilor sale. Veți fi întrebat o singură dată.
 ai-review-nothing = Scrieți mai întâi ceva sau selectați textul de modificat.
 ai-review-replace = Înlocuiește
 ai-review-insert = Inserează

@@ -70,6 +70,16 @@ left alone.
 - **Translate** into any language.
 - **Ask** for anything else, in your own words.
 
+**Write like me** (Settings › AI, off until you turn it on) makes Write, Reply, Improve,
+Expand and Ask sound like you. Nimbra shows the model up to 10 emails you sent from that
+account: first those to the same person, then those closest to what you asked for and wrote
+so far, in the language of the message you're answering. It also counts a few habits in them
+(how long they are, how they start and end, capitals), which small models follow better than
+examples; Improve and Expand keep your text's own length. With fewer than three emails to
+show, it writes as it does with this off. The card says how many it used ("like 7 of your
+emails"). Haiku follows your habits most of the time; a larger model such as Sonnet does it
+better.
+
 The answer appears above what you're writing as it's written. **Replace** (or **Insert**)
 puts it in, as one step that Undo takes back; **Try again** asks once more; **Discard**
 throws it away.
@@ -107,12 +117,22 @@ Only what the action needs, and only when you ask for it:
   sender name, date and text, newest first up to a limit (smaller for models on this
   computer). Quoted history, addresses, attachments and pictures are left out. Links are
   reduced to the site they go to.
+- With **Write like me** on, to write, reply, improve, expand or ask: also the text of up to
+  10 emails you sent, 6,000 characters in all, without the addresses they went to, their
+  subject, quoted history, signature or links. Email addresses written in them become
+  `[email]` and links `[link]`; names written in them stay. Only your account's own copies of
+  mail you sent are used: never drafts, forwards, deleted mail, spam or encrypted mail. What
+  you wrote to other people goes to the provider with it.
+  They are read from the mail kept on your computer, when you ask, and no profile of how you
+  write is made or kept.
 - To translate a message: that message's text.
 - To make a signature: what you ask, the asks before it for that signature (while
   Settings is open), the signature you have, and your account's name.
 
 The first time you use a provider that isn't on your computer, Nimbra says where your mail
-will go and asks before sending anything.
+will go and asks before sending anything. With **Write like me** on, it asks once more for
+that provider, saying that emails you sent go too, the first time you write, reply, improve,
+expand or ask with it.
 
 Nothing is kept: Nimbra doesn't save your requests or the answers, and asks the CLIs not to
 keep a session either. The log records which provider and action ran, how long it took and
@@ -151,6 +171,7 @@ The code is in [`src/ai/`](../src/ai/):
   close the message.
 - `http.rs`: HTTPS to any address; plain HTTP only to localhost and loopback addresses such as 127.0.0.1 (not names ending in .localhost); no redirects.
 - `prompt.rs` and `context.rs`: what the model reads.
+- `voice.rs`: the user's own emails, picked for Write like me.
 
 Writing help is separate from [Assistants](assistants.md). Writing help brings a model
 into Nimbra for one piece of text at a time. Assistants are the other way round: an

@@ -45,6 +45,7 @@ pub fn apply(_window: &gpui::Window, _radius: i64) {}
 #[cfg(target_os = "macos")]
 pub fn no_window_shadow(window: &gpui::Window) {
     use objc2::msg_send;
+    use objc2::runtime::AnyObject;
 
     /// `NSWindowStyleMaskNonactivatingPanel`; borderless is no bits at all.
     const NONACTIVATING_PANEL: usize = 1 << 7;
@@ -54,7 +55,21 @@ pub fn no_window_shadow(window: &gpui::Window) {
         unsafe {
             let _: () = msg_send![ns_window, setHasShadow: false];
             let mask: usize = msg_send![ns_window, styleMask];
+            let responder: *mut AnyObject = msg_send![ns_window, firstResponder];
+            if !responder.is_null() {
+                let _: *mut AnyObject = msg_send![responder, retain];
+            }
             let _: () = msg_send![ns_window, setStyleMask: mask & NONACTIVATING_PANEL];
+            // Stripping `Titled` resets `firstResponder` from GPUI's view to the panel,
+            // which makes AppKit's `-[NSWindow keyDown:]` re-run `performKeyEquivalent:`
+            // on function keys (arrows, Esc) instead of letting GPUI deduplicate `keyDown:`.
+            if !responder.is_null() {
+                let current: *mut AnyObject = msg_send![ns_window, firstResponder];
+                if current != responder {
+                    let _: bool = msg_send![ns_window, makeFirstResponder: responder];
+                }
+                let _: () = msg_send![responder, release];
+            }
         }
     }
 }

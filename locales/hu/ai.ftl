@@ -31,6 +31,10 @@ settings-ai-provider-label = Szolgáltató
 settings-ai-stays-local = Ezen a { -device } marad: a levelei sehová nem kerülnek el.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = A levelet, amelyről kérdez, elküldi ide: { $provider }, annak feltételei szerint.
+settings-ai-voice = Írjon úgy, mint én
+settings-ai-voice-detail-local = Legfeljebb 10 elküldött levelét mutatja meg a modellnek, hogy a szövegei úgy szóljanak, mintha Ön írta volna őket. Ezen a { -device } maradnak.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Legfeljebb 10 elküldött levelét mutatja meg a modellnek, hogy a szövegei úgy szóljanak, mintha Ön írta volna őket. A kérésével együtt ide kerülnek: { $provider }.
 settings-ai-address = Cím
 settings-ai-address-local-detail = A cím, amelyen az Ollama, az LM Studio, a llama.cpp vagy a Jan figyel ezen a { -device }.
 settings-ai-address-detail = A szolgáltatás OpenAI-kompatibilis címe, https:// kezdettel.
@@ -98,6 +102,11 @@ ai-card-summary = Összefoglaló
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Fordítás · { $language }
 ai-card-thinking = Gondolkodik…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] { $count } levele alapján
+   *[other] { $count } levele alapján
+}
 ai-card-copy = Másolás
 ai-card-again = Újra
 ai-card-close = Bezárás
@@ -144,6 +153,8 @@ ai-chip-decline = Udvarias elutasítás
 ai-chip-more-time = Több idő kérése
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ez elküldi, amit írt, és a beszélgetést, amelyre válaszol, ide: { $provider }, annak feltételei szerint. Csak egyszer kérdezünk rá.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Ez elküldi, amit írt, a beszélgetést, amelyre válaszol, és legfeljebb 10 korábban elküldött levelét, példaként arra, hogyan ír, ide: { $provider }, annak feltételei szerint. Csak egyszer kérdezünk rá.
 ai-review-nothing = Előbb írjon valamit, vagy jelölje ki a módosítandó szöveget.
 ai-review-replace = Csere
 ai-review-insert = Beszúrás

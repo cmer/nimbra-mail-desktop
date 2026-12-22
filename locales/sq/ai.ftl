@@ -29,6 +29,10 @@ settings-ai-provider-label = Ofruesi
 settings-ai-stays-local = Mbetet në këtë { -device }: posta juaj nuk dërgohet askund.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Postën për të cilën pyetni e dërgon te { $provider }, sipas kushteve të tij.
+settings-ai-voice = Shkruaj si unë
+settings-ai-voice-detail-local = I tregon modelit deri në 10 emaile që keni dërguar, që ato që shkruan të tingëllojnë si ju. Mbeten në këtë { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = I tregon modelit deri në 10 emaile që keni dërguar, që ato që shkruan të tingëllojnë si ju. Dërgohen te { $provider } bashkë me kërkesën tuaj.
 settings-ai-address = Adresa
 settings-ai-address-local-detail = Ku dëgjon Ollama, LM Studio, llama.cpp ose Jan në këtë { -device }.
 settings-ai-address-detail = Adresa e shërbimit, e përputhshme me OpenAI, që nis me https://.
@@ -84,6 +88,11 @@ ai-card-summary = Përmbledhje
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Përkthim · { $language }
 ai-card-thinking = Po mendon…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] si { $count } nga emailet tuaja
+   *[other] si { $count } nga emailet tuaja
+}
 ai-card-copy = Kopjo
 ai-card-again = Provo përsëri
 ai-card-close = Mbyll
@@ -130,6 +139,8 @@ ai-chip-decline = Refuzo me mirësjellje
 ai-chip-more-time = Kërko më shumë kohë
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Kjo e dërgon atë që shkruat, dhe bisedën të cilës i përgjigjeni, te { $provider }, sipas kushteve të tij. Do t’ju pyesim vetëm një herë.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Kjo e dërgon atë që shkruat, bisedën të cilës i përgjigjeni dhe deri në 10 emaile që keni dërguar më parë, si shembuj të mënyrës si shkruani, te { $provider }, sipas kushteve të tij. Do t’ju pyesim vetëm një herë.
 ai-review-nothing = Shkruani diçka fillimisht, ose përzgjidhni tekstin që do të ndryshohet.
 ai-review-replace = Zëvendëso
 ai-review-insert = Fut

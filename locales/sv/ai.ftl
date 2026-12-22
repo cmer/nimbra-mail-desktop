@@ -29,6 +29,10 @@ settings-ai-provider-label = Leverantör
 settings-ai-stays-local = Stannar på din { -device }: din e-post skickas ingenstans.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Skickar e-posten du frågar om till { $provider }, enligt deras villkor.
+settings-ai-voice = Skriv som jag
+settings-ai-voice-detail-local = Visar modellen upp till 10 mejl som du har skickat, så att det den skriver låter som du. De stannar på din { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Visar modellen upp till 10 mejl som du har skickat, så att det den skriver låter som du. De skickas till { $provider } med din begäran.
 settings-ai-address = Adress
 settings-ai-address-local-detail = Där Ollama, LM Studio, llama.cpp eller Jan lyssnar på din { -device }.
 settings-ai-address-detail = Tjänstens OpenAI-kompatibla adress, som börjar med https://.
@@ -84,6 +88,11 @@ ai-card-summary = Sammanfattning
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Översättning · { $language }
 ai-card-thinking = Tänker…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] som { $count } av dina mejl
+   *[other] som { $count } av dina mejl
+}
 ai-card-copy = Kopiera
 ai-card-again = Försök igen
 ai-card-close = Stäng
@@ -130,6 +139,8 @@ ai-chip-decline = Tacka nej artigt
 ai-chip-more-time = Be om mer tid
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Det här skickar det du skrivit, och konversationen du svarar på, till { $provider }, enligt deras villkor. Du tillfrågas bara en gång.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Det här skickar det du skrivit, konversationen du svarar på och upp till 10 mejl som du har skickat tidigare, som exempel på hur du skriver, till { $provider }, enligt deras villkor. Du tillfrågas bara en gång.
 ai-review-nothing = Skriv något först, eller markera texten som ska ändras.
 ai-review-replace = Ersätt
 ai-review-insert = Infoga
