@@ -628,7 +628,7 @@ impl SnoozeMenu {
                     self.ring = true;
                     self.activate(self.sel, window, cx)
                 }
-                _ => {}
+                _ => return,
             },
             Mode::Calendar(first, hours) => match key {
                 // One step back: to the quick times.
@@ -670,9 +670,10 @@ impl SnoozeMenu {
                     self.ring = true;
                     cx.notify();
                 }
-                _ => {}
+                _ => return,
             },
         }
+        cx.stop_propagation();
     }
 
     fn list(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
@@ -1755,5 +1756,79 @@ mod tests {
         let text = time_text((21, 0));
         assert!(text.contains(":00"), "{text}");
         assert!(text.contains('9') || text.contains("21"), "{text}");
+    }
+
+    #[test]
+    fn arrows_step_one_option_at_a_time_and_consume_the_key() {
+        let fake = crate::app::app_tests::inbox();
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = crate::app::app_tests::signed_in(&mut app, fake);
+        crate::app::app_tests::open_the_top(cx);
+        cx.simulate_keystrokes("h");
+        let menu = nimbra
+            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+            .expect("the snooze menu opens");
+
+        let dispatch = |handle: gpui::WindowHandle<SnoozeMenu>,
+                        cx: &mut gpui::VisualTestContext,
+                        key: &'static str| {
+            let stroke = gpui::Keystroke::parse(key).unwrap();
+            let consumed = cx
+                .cx
+                .update_window(handle.into(), |_, window, cx| {
+                    window.dispatch_keystroke(stroke, cx)
+                })
+                .unwrap();
+            cx.run_until_parked();
+            consumed
+        };
+        let state = |handle: gpui::WindowHandle<SnoozeMenu>, cx: &mut gpui::VisualTestContext| {
+            handle
+                .read_with(cx, |m, _| (m.sel, m.rows(), m.mode))
+                .unwrap()
+        };
+
+        let (initial, rows, mode) = state(menu, cx);
+        assert_eq!(initial, 0);
+        assert!(matches!(mode, Mode::List));
+        assert!(rows >= 3);
+
+        // ↓ steps forward by 1 through every row and wraps back to 0.
+        for expected in (1..rows).chain(std::iter::once(0)) {
+            assert!(dispatch(menu, cx, "down"), "down should stop propagation");
+            assert_eq!(state(menu, cx).0, expected);
+        }
+
+        // ↑ steps backward by 1 through every row and wraps back to 0.
+        for expected in (0..rows).rev() {
+            assert!(dispatch(menu, cx, "up"), "up should stop propagation");
+            assert_eq!(state(menu, cx).0, expected);
+        }
+
+        // Unhandled keys keep propagating.
+        assert!(!dispatch(menu, cx, "x"));
+
+        // → on Pick a date opens the calendar, and Esc goes back to the list instead of
+        // dismissing the menu.
+        let pick_date = menu.read_with(cx, |m, _| m.choices.len()).unwrap();
+        for _ in 0..pick_date {
+            assert!(dispatch(menu, cx, "down"));
+        }
+        assert!(dispatch(menu, cx, "right"));
+        let calendar = nimbra
+            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+            .expect("the calendar window opens");
+        assert!(matches!(state(calendar, cx).2, Mode::Calendar(..)));
+
+        assert!(
+            dispatch(calendar, cx, "escape"),
+            "escape in calendar should stop propagation"
+        );
+        let back = nimbra
+            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+            .expect("Esc returns to the quick-times list");
+        let (sel, _, mode) = state(back, cx);
+        assert!(matches!(mode, Mode::List));
+        assert_eq!(sel, pick_date);
     }
 }
