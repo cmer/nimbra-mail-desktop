@@ -70,6 +70,67 @@ snooze-menu-quick-times = Horas rápidas
 snooze-menu-time = Hora
 snooze-menu-time-placeholder = Cualquier hora, como 16:45
 snooze-menu-not-a-time = No es una hora
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Escribe una hora, como { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Escribe una hora
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Prueba { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = El { $day } de la próxima semana
+snooze-guess-next-weekend = El próximo fin de semana
+snooze-guess-next-month = El próximo mes
+snooze-guess-next-year = El próximo año
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Mañana, { $time }
+snooze-guess-tonight = Esta noche
+snooze-guess-this-evening = Esta tarde
+snooze-guess-this-afternoon = Hoy a primera hora de la tarde
+snooze-guess-end-of-day = Al final del día
+snooze-guess-end-of-week = Al final de la semana
+snooze-guess-end-of-month = Al final del mes
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] En { $n } minuto
+       *[other] En { $n } minutos
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] En { $n } hora
+       *[other] En { $n } horas
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = En { $h } h { $m } min
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] En { $n } día
+       *[other] En { $n } días
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] En { $n } semana
+       *[other] En { $n } semanas
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] En { $n } mes
+       *[other] En { $n } meses
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] En { $n } año
+       *[other] En { $n } años
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = L
 snooze-menu-tuesday = M

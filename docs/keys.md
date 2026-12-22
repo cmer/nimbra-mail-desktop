@@ -177,9 +177,11 @@ The Snooze menu (`H`) and Send later's (`⇧⌘↵`) work start to finish withou
 
 | Where | Key | What it does |
 | --- | --- | --- |
-| The list of times | `↑` `↓` or `Tab` `⇧Tab` | Move between the times, Pick a date and (Snooze) Only if nobody replies |
-| | `↵` or `Space` | Pick the time, open Pick a date, or flip the switch |
-| | `→` | Open Pick a date |
+| The list of times | type `7d`, `2w`, `1h`, `30min`, `16:30`, `2027-01-15`… | A time of your own, shown first and lit (see [Snooze and reminders](guide.md#snooze-and-reminders)) |
+| | `↑` `↓` or `Tab` `⇧Tab` | Move between the typed time, the times, Pick a date and (Snooze) Only if nobody replies |
+| | `↵` | Pick the time lit, open Pick a date, or flip the switch (nothing while what is typed isn't a time) |
+| | `Space` | While nothing is typed: the same as `↵`. Once something is, a space |
+| | `→` | Open Pick a date, while it is lit and nothing is typed |
 | | `esc` | Close the menu |
 | Pick a date | `Tab` / `⇧Tab` | Move through the month before and after, the days, Time, the time field and the hours (while open), Quick times and Snooze or Schedule, wrapping around; the one the keyboard is on has a violet ring |
 | | `↵` | Snooze or schedule for the day and time picked (on the hours, picks the hour) |

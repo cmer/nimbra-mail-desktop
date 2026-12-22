@@ -69,6 +69,61 @@ snooze-menu-quick-times = 빠른 선택
 snooze-menu-time = 시간
 snooze-menu-time-placeholder = 원하는 시간(예: 16:45)
 snooze-menu-not-a-time = 올바른 시간이 아님
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = 시간 입력(예: { $examples })
+# What a screen reader calls that field.
+snooze-menu-type-label = 시간 입력
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = 예: { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = 다음 주 { $day }
+snooze-guess-next-weekend = 다음 주말
+snooze-guess-next-month = 다음 달
+snooze-guess-next-year = 내년
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = 내일 { $time }
+snooze-guess-tonight = 오늘 밤
+snooze-guess-this-evening = 오늘 저녁
+snooze-guess-this-afternoon = 오늘 오후
+snooze-guess-end-of-day = 오늘 업무 마감
+snooze-guess-end-of-week = 이번 주 마감
+snooze-guess-end-of-month = 이번 달 말
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+       *[other] { $n }분 후
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+       *[other] { $n }시간 후
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = { $h }시간 { $m }분 후
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+       *[other] { $n }일 후
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+       *[other] { $n }주 후
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+       *[other] { $n }개월 후
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+       *[other] { $n }년 후
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = 월
 snooze-menu-tuesday = 화

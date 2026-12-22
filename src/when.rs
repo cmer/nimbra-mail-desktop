@@ -106,16 +106,31 @@ pub fn local(when: DateTime<Local>, pattern: Pattern) -> String {
 }
 
 /// How search dates are read in the language shown (`query::DateWords`): its month names,
-/// full and short, beside English's, and whether a day comes before its month (3/4/2026 is
-/// the 3rd of April everywhere but in English).
+/// full and short, beside English's, and whether a day comes before its month
+/// (`month_first`).
 pub fn date_words() -> nimbra_core::query::DateWords {
     let locale = chrono_locale();
     let names = (1..=12).flat_map(|month| {
         let day = NaiveDate::from_ymd_opt(2026, month, 1).unwrap_or_default();
         ["%B", "%b"].map(|f| (day.format_localized(f, locale).to_string(), month))
     });
-    let english = crate::i18n::language() == crate::i18n::Language::English;
-    nimbra_core::query::DateWords::new(names, !english)
+    nimbra_core::query::DateWords::new(names, !month_first(crate::i18n::language()))
+}
+
+/// Whether a date written with slashes puts its month first in `language`: 3/4 is the 4th
+/// of March in English, and in Japanese, Korean, Chinese and Hungarian (which write the
+/// year, then the month, then the day); everywhere else it is the 3rd of April.
+pub fn month_first(language: crate::i18n::Language) -> bool {
+    use crate::i18n::Language;
+    matches!(
+        language,
+        Language::English
+            | Language::Japanese
+            | Language::Korean
+            | Language::ChineseSimplified
+            | Language::ChineseTraditional
+            | Language::Hungarian
+    )
 }
 
 /// chrono's names of months and days in the language shown.

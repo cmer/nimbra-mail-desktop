@@ -70,6 +70,67 @@ snooze-menu-quick-times = Gyors időpontok
 snooze-menu-time = Időpont
 snooze-menu-time-placeholder = Bármilyen időpont, pl. 16:45
 snooze-menu-not-a-time = Nem időpont
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Írjon be egy időpontot, pl. { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Időpont beírása
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Próbálja ezt: { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Jövő hét, { $day }
+snooze-guess-next-weekend = Jövő hétvégén
+snooze-guess-next-month = Jövő hónapban
+snooze-guess-next-year = Jövőre
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Holnap, { $time }
+snooze-guess-tonight = Ma késő este
+snooze-guess-this-evening = Ma este
+snooze-guess-this-afternoon = Ma délután
+snooze-guess-end-of-day = A nap végén
+snooze-guess-end-of-week = A hét végén
+snooze-guess-end-of-month = A hónap végén
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] { $n } perc múlva
+       *[other] { $n } perc múlva
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] { $n } óra múlva
+       *[other] { $n } óra múlva
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = { $h } ó { $m } p múlva
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] { $n } nap múlva
+       *[other] { $n } nap múlva
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] { $n } hét múlva
+       *[other] { $n } hét múlva
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] { $n } hónap múlva
+       *[other] { $n } hónap múlva
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] { $n } év múlva
+       *[other] { $n } év múlva
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = H
 snooze-menu-tuesday = K

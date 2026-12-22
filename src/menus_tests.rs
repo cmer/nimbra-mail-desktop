@@ -508,6 +508,7 @@ fn h_with_several_picked_snoozes_each_of_them() {
 
 #[test]
 fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
+    crate::i18n::set(crate::i18n::Language::English);
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
@@ -518,8 +519,10 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
         .expect("the snooze menu opens");
 
     // Type `7d`: the guessed option appears first and is selected.
+    let before = chrono::Local::now().date_naive();
     cx.cx.simulate_keystrokes(menu.into(), "7 d");
     cx.run_until_parked();
+    let after = chrono::Local::now().date_naive();
     let (sel, guess_label, guess_ms) = menu
         .read_with(cx, |view, _| {
             (
@@ -532,6 +535,17 @@ fn typing_a_smart_snooze_time_selects_the_guess_first_and_snoozes_on_enter() {
     assert_eq!(sel, Some(0));
     assert_eq!(guess_label.as_deref(), Some("In 7 days"));
     let expected_ms = guess_ms.expect("guessed timestamp");
+    // A week from today, at 9:00 (today read before and after typing, in case midnight
+    // came between).
+    let guessed = chrono::DateTime::from_timestamp_millis(expected_ms)
+        .unwrap()
+        .with_timezone(&chrono::Local);
+    let week_on = |day: chrono::NaiveDate| day + chrono::Days::new(7);
+    assert!(
+        [week_on(before), week_on(after)].contains(&guessed.date_naive()),
+        "{guessed}"
+    );
+    assert_eq!(guessed.format("%H:%M").to_string(), "09:00");
 
     // Enter confirms the guessed time.
     cx.cx.simulate_keystrokes(menu.into(), "enter");
@@ -571,7 +585,8 @@ fn typing_unrecognized_snooze_text_does_not_pick_a_quick_time_on_enter() {
 }
 
 #[test]
-fn typing_10m_vs_10min_and_arrowing_down_past_guess_work_in_the_menu() {
+fn typing_10m_is_minutes_10mo_months_and_down_passes_the_guess() {
+    crate::i18n::set(crate::i18n::Language::English);
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
@@ -581,18 +596,18 @@ fn typing_10m_vs_10min_and_arrowing_down_past_guess_work_in_the_menu() {
         .read_with(cx, |nimbra, _| nimbra.snooze_window)
         .expect("the snooze menu opens");
 
-    // 10m = 10 months
+    // 10m = 10 minutes
     cx.cx.simulate_keystrokes(menu.into(), "1 0 m");
     cx.run_until_parked();
     let label_10m = menu
         .read_with(cx, |v, _| v.guess.as_ref().map(|g| g.choice.label.clone()))
         .unwrap();
-    assert_eq!(label_10m.as_deref(), Some("In 10 months"));
+    assert_eq!(label_10m.as_deref(), Some("In 10 minutes"));
 
-    // Continuing to 10min switches to 10 minutes and stays selected at index 0.
-    cx.cx.simulate_keystrokes(menu.into(), "i n");
+    // Continuing to 10mo switches to 10 months and stays selected at index 0.
+    cx.cx.simulate_keystrokes(menu.into(), "o");
     cx.run_until_parked();
-    let (sel, label_10min, first_quick_ms) = menu
+    let (sel, label_10mo, first_quick_ms) = menu
         .read_with(cx, |v, _| {
             (
                 v.sel,
@@ -602,7 +617,7 @@ fn typing_10m_vs_10min_and_arrowing_down_past_guess_work_in_the_menu() {
         })
         .unwrap();
     assert_eq!(sel, Some(0));
-    assert_eq!(label_10min.as_deref(), Some("In 10 minutes"));
+    assert_eq!(label_10mo.as_deref(), Some("In 10 months"));
 
     // Pressing Down moves past the guessed row to the first quick time, and Enter picks it.
     cx.cx.simulate_keystrokes(menu.into(), "down enter");

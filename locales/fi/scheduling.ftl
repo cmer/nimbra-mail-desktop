@@ -70,6 +70,67 @@ snooze-menu-quick-times = Pikavalinnat
 snooze-menu-time = Aika
 snooze-menu-time-placeholder = Mikä tahansa aika, esim. 16.45
 snooze-menu-not-a-time = Ei kelvollinen aika
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Kirjoita aika, esim. { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Kirjoita aika
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Kokeile { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Ensi viikon { $day }
+snooze-guess-next-weekend = Ensi viikonloppuna
+snooze-guess-next-month = Ensi kuussa
+snooze-guess-next-year = Ensi vuonna
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Huomenna klo { $time }
+snooze-guess-tonight = Myöhään illalla
+snooze-guess-this-evening = Tänä iltana
+snooze-guess-this-afternoon = Tänään iltapäivällä
+snooze-guess-end-of-day = Päivän lopussa
+snooze-guess-end-of-week = Viikon lopussa
+snooze-guess-end-of-month = Kuun lopussa
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] { $n } minuutin päästä
+       *[other] { $n } minuutin päästä
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] { $n } tunnin päästä
+       *[other] { $n } tunnin päästä
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = { $h } t { $m } min päästä
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] { $n } päivän päästä
+       *[other] { $n } päivän päästä
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] { $n } viikon päästä
+       *[other] { $n } viikon päästä
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] { $n } kuukauden päästä
+       *[other] { $n } kuukauden päästä
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] { $n } vuoden päästä
+       *[other] { $n } vuoden päästä
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = M
 snooze-menu-tuesday = T

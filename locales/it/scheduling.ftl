@@ -70,6 +70,67 @@ snooze-menu-quick-times = Orari rapidi
 snooze-menu-time = Ora
 snooze-menu-time-placeholder = Un orario qualsiasi, come 16:45
 snooze-menu-not-a-time = Non è un orario
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Scrivi un orario, come { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Scrivi un orario
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Prova { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Settimana prossima, { $day }
+snooze-guess-next-weekend = Prossimo fine settimana
+snooze-guess-next-month = Mese prossimo
+snooze-guess-next-year = Anno prossimo
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Domani, { $time }
+snooze-guess-tonight = Stasera tardi
+snooze-guess-this-evening = Stasera
+snooze-guess-this-afternoon = Oggi pomeriggio
+snooze-guess-end-of-day = Fine della giornata
+snooze-guess-end-of-week = Fine della settimana
+snooze-guess-end-of-month = Fine del mese
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] Tra { $n } minuto
+       *[other] Tra { $n } minuti
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] Tra { $n } ora
+       *[other] Tra { $n } ore
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = Tra { $h } h { $m } min
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] Tra { $n } giorno
+       *[other] Tra { $n } giorni
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] Tra { $n } settimana
+       *[other] Tra { $n } settimane
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] Tra { $n } mese
+       *[other] Tra { $n } mesi
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] Tra { $n } anno
+       *[other] Tra { $n } anni
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = L
 snooze-menu-tuesday = M

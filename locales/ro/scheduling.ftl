@@ -71,6 +71,73 @@ snooze-menu-quick-times = Ore rapide
 snooze-menu-time = Ora
 snooze-menu-time-placeholder = Orice oră, de ex. 16:45
 snooze-menu-not-a-time = Nu este o oră validă
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Scrieți o oră, de ex. { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Scrieți o oră
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Încercați { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Săptămâna viitoare, { $day }
+snooze-guess-next-weekend = Weekendul viitor
+snooze-guess-next-month = Luna viitoare
+snooze-guess-next-year = Anul viitor
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Mâine, { $time }
+snooze-guess-tonight = Diseară târziu
+snooze-guess-this-evening = Diseară
+snooze-guess-this-afternoon = Azi după-amiază
+snooze-guess-end-of-day = Sfârșitul zilei
+snooze-guess-end-of-week = Sfârșitul săptămânii
+snooze-guess-end-of-month = Sfârșitul lunii
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] Peste { $n } minut
+        [few] Peste { $n } minute
+       *[other] Peste { $n } de minute
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] Peste { $n } oră
+        [few] Peste { $n } ore
+       *[other] Peste { $n } de ore
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = Peste { $h } h { $m } min
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] Peste { $n } zi
+        [few] Peste { $n } zile
+       *[other] Peste { $n } de zile
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] Peste { $n } săptămână
+        [few] Peste { $n } săptămâni
+       *[other] Peste { $n } de săptămâni
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] Peste { $n } lună
+        [few] Peste { $n } luni
+       *[other] Peste { $n } de luni
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] Peste { $n } an
+        [few] Peste { $n } ani
+       *[other] Peste { $n } de ani
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = L
 snooze-menu-tuesday = M

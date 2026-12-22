@@ -72,49 +72,62 @@ snooze-menu-quick-times = Quick times
 snooze-menu-time = Time
 snooze-menu-time-placeholder = Any time, like 4:45 PM
 snooze-menu-not-a-time = Not a time
-# Smart snooze time input in the Snooze menu's list.
-snooze-menu-type-placeholder = Type a time (mon, t, 4pm, 7d)…
-snooze-menu-type-label = Snooze time
-snooze-menu-type-hint = Try mon, t, 4pm, 7d, 10min, 10m, nw, we
-# What the smart snooze parser understood from what was typed.
-snooze-guess-next-day = Next { $day }
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Type a time, like { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Type a time
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Try { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = { $day } next week
 snooze-guess-next-weekend = Next weekend
 snooze-guess-next-month = Next month
 snooze-guess-next-year = Next year
-snooze-guess-today-at = Today at { $time }
-snooze-guess-tomorrow-at = Tomorrow at { $time }
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Tomorrow, { $time }
 snooze-guess-tonight = Tonight
 snooze-guess-this-evening = This evening
 snooze-guess-this-afternoon = This afternoon
 snooze-guess-end-of-day = End of day
 snooze-guess-end-of-week = End of week
 snooze-guess-end-of-month = End of month
+# { $n } is a number of minutes.
 snooze-guess-in-minutes =
     { $n ->
         [one] In 1 minute
        *[other] In { $n } minutes
     }
+# { $n } is a number of hours.
 snooze-guess-in-hours =
     { $n ->
         [one] In 1 hour
        *[other] In { $n } hours
     }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
 snooze-guess-in-hours-minutes = In { $h }h { $m }min
+# { $n } is a number of days.
 snooze-guess-in-days =
     { $n ->
         [one] In 1 day
        *[other] In { $n } days
     }
+# { $n } is a number of weeks.
 snooze-guess-in-weeks =
     { $n ->
         [one] In 1 week
        *[other] In { $n } weeks
     }
+# { $n } is a number of months.
 snooze-guess-in-months =
     { $n ->
         [one] In 1 month
        *[other] In { $n } months
     }
+# { $n } is a number of years.
 snooze-guess-in-years =
     { $n ->
         [one] In 1 year

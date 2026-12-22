@@ -70,6 +70,67 @@ snooze-menu-quick-times = Horários rápidos
 snooze-menu-time = Horário
 snooze-menu-time-placeholder = Qualquer horário, como 16:45
 snooze-menu-not-a-time = Horário inválido
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Digite um horário, como { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Digite um horário
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Tente { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Semana que vem, { $day }
+snooze-guess-next-weekend = Fim de semana que vem
+snooze-guess-next-month = Mês que vem
+snooze-guess-next-year = Ano que vem
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Amanhã, { $time }
+snooze-guess-tonight = Hoje, tarde da noite
+snooze-guess-this-evening = Hoje à noite
+snooze-guess-this-afternoon = Hoje à tarde
+snooze-guess-end-of-day = Fim do dia
+snooze-guess-end-of-week = Fim da semana
+snooze-guess-end-of-month = Fim do mês
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] Daqui a { $n } minuto
+       *[other] Daqui a { $n } minutos
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] Daqui a { $n } hora
+       *[other] Daqui a { $n } horas
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = Daqui a { $h } h { $m } min
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] Daqui a { $n } dia
+       *[other] Daqui a { $n } dias
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] Daqui a { $n } semana
+       *[other] Daqui a { $n } semanas
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] Daqui a { $n } mês
+       *[other] Daqui a { $n } meses
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] Daqui a { $n } ano
+       *[other] Daqui a { $n } anos
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = S
 snooze-menu-tuesday = T

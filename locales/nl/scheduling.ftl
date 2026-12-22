@@ -70,6 +70,67 @@ snooze-menu-quick-times = Snelle tijden
 snooze-menu-time = Tijd
 snooze-menu-time-placeholder = Elke tijd, zoals 16:45
 snooze-menu-not-a-time = Geen geldige tijd
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Typ een tijd, zoals { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Typ een tijd
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Probeer { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Volgende week { $day }
+snooze-guess-next-weekend = Volgend weekend
+snooze-guess-next-month = Volgende maand
+snooze-guess-next-year = Volgend jaar
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = Morgen, { $time }
+snooze-guess-tonight = Laat vanavond
+snooze-guess-this-evening = Vanavond
+snooze-guess-this-afternoon = Vanmiddag
+snooze-guess-end-of-day = Einde van de dag
+snooze-guess-end-of-week = Einde van de week
+snooze-guess-end-of-month = Einde van de maand
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] Over { $n } minuut
+       *[other] Over { $n } minuten
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] Over { $n } uur
+       *[other] Over { $n } uur
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = Over { $h } u { $m } min
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] Over { $n } dag
+       *[other] Over { $n } dagen
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] Over { $n } week
+       *[other] Over { $n } weken
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] Over { $n } maand
+       *[other] Over { $n } maanden
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] Over { $n } jaar
+       *[other] Over { $n } jaar
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = M
 snooze-menu-tuesday = D

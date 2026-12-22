@@ -7,18 +7,28 @@
 //!   `nw` / `next week`, `nm` / `next month`, `ny` / `next year`
 //! - Clock times & parts of day: `4pm` (today if ahead, else tomorrow), `16:30`, `noon`,
 //!   `tonight`, `evening`, `eod`, `eow`, `eom`
-//! - Relative durations: `10min` (minutes), `1h` / `1.5h` / `1h30m` (hours), `7d` (days),
-//!   `2w` (weeks), `10m` / `10mo` / `10 months` (months), `1y` (years), with optional `in `
+//! - Relative durations: `10m` / `10min` (minutes), `1h` / `1.5h` / `1h30m` (hours), `7d`
+//!   (days), `2w` (weeks), `10mo` / `10 months` (months), `1y` (years), with optional `in `
 //!   prefix and optional time of day (`7d 4pm`)
 //! - Calendar dates: `jan 5`, `5 jan`, `dec 25 2027`, `12/25`, `2027-01-15`, `15th`
+//!
+//! The words are English; the numbers with a unit (`7d`, `2w`, `1h`, `30min`), clock times
+//! (`16:30`) and ISO dates (`2027-01-15`) read the same in every language.
 
-use chrono::{DateTime, Datelike, Duration, Local, Months, NaiveDate, TimeZone, Timelike, Weekday};
+use chrono::{
+    DateTime, Datelike, Days, Duration, Local, LocalResult, Months, NaiveDate, TimeZone, Timelike,
+    Weekday,
+};
 use nimbra_core::snooze::parse_time;
 
-/// Default morning hour when a day/date is specified without a clock time (matches
-/// `nimbra_core::snooze::quick_times` and `Nimbra::snooze_time`).
+/// The longest text read: more is not a time (a paste of something else).
+const MAX_INPUT: usize = 64;
+/// The most amounts one duration adds up (`1w 2d 3h`).
+const MAX_PARTS: usize = 6;
+
+/// When a day or date typed without a time comes back, and what "morning" means: 9:00, as
+/// `nimbra_core::snooze::quick_times` and `Nimbra::snooze_time` have it.
 const DEFAULT_TIME: (u32, u32) = (9, 0);
-const MORNING_TIME: (u32, u32) = (9, 0);
 const NOON_TIME: (u32, u32) = (12, 0);
 const AFTERNOON_TIME: (u32, u32) = (13, 0);
 const EOD_TIME: (u32, u32) = (17, 0);
@@ -35,7 +45,9 @@ pub(super) struct ParsedSnooze {
     pub when: DateTime<Local>,
 }
 
-/// Exact resolved date & time used for the Undo pill and screen-reader description.
+/// How the guessed time reads where a picked one is shown after (its `SnoozeChoice::hint`,
+/// in the Undo pill's "Snoozed until …"): today's time, else the weekday and date, with the
+/// year when it is not this one.
 pub(super) fn guess_hint(when: DateTime<Local>, now: DateTime<Local>) -> String {
     if when.date_naive() == now.date_naive() {
         t!(
@@ -61,8 +73,11 @@ pub(super) fn guess_subtitle(when: DateTime<Local>, now: DateTime<Local>) -> Str
 }
 
 /// Parses a user-typed snooze expression relative to `now`. Returns `None` when empty,
-/// unrecognized, or in the past.
+/// unrecognized, in the past, or longer than `MAX_INPUT`.
 pub(super) fn parse(input: &str, now: DateTime<Local>) -> Option<ParsedSnooze> {
+    if input.trim().chars().count() > MAX_INPUT {
+        return None;
+    }
     let cleaned = normalize(input);
     if cleaned.is_empty() {
         return None;
@@ -117,12 +132,29 @@ fn normalize(input: &str) -> String {
         .collect()
 }
 
-/// Converts a local `(date, (hour, minute))` to a `DateTime<Local>`, falling back to the
-/// earliest valid mapping across DST transitions.
-fn local_at(date: NaiveDate, (hour, minute): (u32, u32)) -> Option<DateTime<Local>> {
-    let dt = date.and_hms_opt(hour, minute, 0)?;
-    let mapped = Local.from_local_datetime(&dt);
-    mapped.single().or_else(|| mapped.earliest())
+/// Converts a local `(date, (hour, minute))` to a `DateTime<Local>` (`resolve`).
+fn local_at(date: NaiveDate, time: (u32, u32)) -> Option<DateTime<Local>> {
+    resolve(&Local, date, time)
+}
+
+/// `date` at `(hour, minute)` in `zone`. In the hour the clocks go back, the first of the
+/// two; in the hour they skip when they go forward, the first minute after it (2:30 on
+/// that night is 3:00). `None` only for a time that is not one.
+fn resolve<Tz: TimeZone>(
+    zone: &Tz,
+    date: NaiveDate,
+    (hour, minute): (u32, u32),
+) -> Option<DateTime<Tz>> {
+    let at = date.and_hms_opt(hour, minute, 0)?;
+    match zone.from_local_datetime(&at) {
+        LocalResult::Single(when) => Some(when),
+        LocalResult::Ambiguous(first, second) => Some(first.min(second)),
+        // Gaps are an hour, sometimes half of one, never more than a few.
+        LocalResult::None => (1..=4 * 60).find_map(|step| {
+            let later = at.checked_add_signed(Duration::minutes(step))?;
+            zone.from_local_datetime(&later).earliest()
+        }),
+    }
 }
 
 /// Converts a local `(date, time)` to a `DateTime<Local>` only if it is strictly after `now`.
@@ -137,7 +169,7 @@ fn today_or_tomorrow(time: (u32, u32), now: DateTime<Local>) -> Option<(DateTime
     if let Some(when) = future_at(today, time, now) {
         Some((when, true))
     } else {
-        let when = future_at(today + Duration::days(1), time, now)?;
+        let when = future_at(today.checked_add_days(Days::new(1))?, time, now)?;
         Some((when, false))
     }
 }
@@ -145,6 +177,25 @@ fn today_or_tomorrow(time: (u32, u32), now: DateTime<Local>) -> Option<(DateTime
 /// Formats a time of day using Nimbra's locale-aware clock formatter.
 fn clock_text((h, m): (u32, u32)) -> String {
     crate::when::clock(h, m, crate::when::TIME)
+}
+
+/// Forms to type, for the field's placeholder (`short`) and the hint under it. English
+/// shows its words too; every other language only what reads the same in all of them
+/// (numbers with a unit, a 24-hour time, an ISO date), never a slash date or a word.
+pub(super) fn examples(short: bool, now: DateTime<Local>) -> String {
+    let english = crate::i18n::language() == crate::i18n::Language::English;
+    examples_in(english, short, now)
+}
+
+/// `examples`, in English or not.
+fn examples_in(english: bool, short: bool, now: DateTime<Local>) -> String {
+    let date = format!("{}-01-15", now.year() + 1);
+    match (english, short) {
+        (true, true) => "mon 4pm, 7d".to_string(),
+        (true, false) => format!("mon, t 4pm, 7d, 30min, nw, {date}"),
+        (false, true) => "7d, 16:30".to_string(),
+        (false, false) => format!("7d, 2w, 1h, 30min, 16:30, {date}"),
+    }
 }
 
 // ------------------------------------------------------------------ relative durations
@@ -167,13 +218,12 @@ struct Component {
     unit: Unit,
 }
 
-/// Classifies a duration unit token. `after_hour` disambiguates `m` in compound expressions
-/// like `1h30m` (minutes) versus standalone `10m` (months).
-fn parse_unit(word: &str, after_hour: bool) -> Option<Unit> {
+/// Classifies a duration unit token. `m` is minutes (`10m`, `1h30m`), as in most apps'
+/// shorthands; months need `mo` or more (`10mo`). `mon` is Monday, never months.
+fn parse_unit(word: &str) -> Option<Unit> {
     match word {
-        "min" | "mins" | "minute" | "minutes" | "mi" => Some(Unit::Minute),
-        "m" if after_hour => Some(Unit::Minute),
-        "m" | "mo" | "mos" | "mon" | "month" | "months" => Some(Unit::Month),
+        "m" | "min" | "mins" | "minute" | "minutes" | "mi" => Some(Unit::Minute),
+        "mo" | "mos" | "month" | "months" => Some(Unit::Month),
         "h" | "hr" | "hrs" | "hour" | "hours" => Some(Unit::Hour),
         "d" | "day" | "days" => Some(Unit::Day),
         "w" | "wk" | "wks" | "week" | "weeks" => Some(Unit::Week),
@@ -228,15 +278,17 @@ fn unit_in_range(unit: Unit, amount: u32) -> bool {
 
 /// Splits a glued compound duration token like `"1h30min"`, `"1h30m"`, `"10mo"`, `"1.5h"`
 /// into one or more `Component`s.
-fn parse_glued_components(token: &str, after_hour: bool) -> Option<Vec<Component>> {
+fn parse_glued_components(token: &str) -> Option<Vec<Component>> {
     let bytes = token.as_bytes();
     if bytes.is_empty() || !bytes[0].is_ascii_digit() {
         return None;
     }
     let mut i = 0;
     let mut parts = Vec::new();
-    let mut seen_hour = after_hour;
     while i < bytes.len() {
+        if parts.len() == MAX_PARTS {
+            return None;
+        }
         let num_start = i;
         let mut saw_dot = false;
         while i < bytes.len() {
@@ -262,12 +314,8 @@ fn parse_glued_components(token: &str, after_hour: bool) -> Option<Vec<Component
             return None;
         }
         let unit_str = &token[unit_start..i];
-        let unit = parse_unit(unit_str, seen_hour)?;
-        let component = build_component(num_str, unit)?;
-        if unit == Unit::Hour {
-            seen_hour = true;
-        }
-        parts.push(component);
+        let unit = parse_unit(unit_str)?;
+        parts.push(build_component(num_str, unit)?);
     }
     (!parts.is_empty()).then_some(parts)
 }
@@ -314,7 +362,7 @@ fn parse_relative(tokens: &[&str], now: DateTime<Local>) -> Option<ParsedSnooze>
         || rest == ["half", "hr"]
         || rest == ["half", "a", "hour"]
     {
-        let when = now + Duration::minutes(30);
+        let when = now.checked_add_signed(Duration::minutes(30))?;
         return Some(ParsedSnooze {
             label: t!("snooze-guess-in-minutes", n = 30).to_string(),
             when,
@@ -325,9 +373,11 @@ fn parse_relative(tokens: &[&str], now: DateTime<Local>) -> Option<ParsedSnooze>
     // `in 2 days at 3pm`, `1w morning`).
     let mut parts: Vec<Component> = Vec::new();
     let mut idx = 0;
-    let mut seen_hour = false;
 
     while idx < rest.len() {
+        if parts.len() > MAX_PARTS {
+            return None;
+        }
         let tok = rest[idx];
         // Allow connector between duration components ("1 hour and 30 minutes", "1h + 30min").
         if !parts.is_empty() && matches!(tok, "and" | "&" | "+") {
@@ -335,22 +385,16 @@ fn parse_relative(tokens: &[&str], now: DateTime<Local>) -> Option<ParsedSnooze>
             continue;
         }
         // Glued token like `7d`, `10min`, `10m`, `1h30min`.
-        if let Some(glued) = parse_glued_components(tok, seen_hour) {
-            if glued.iter().any(|c| c.unit == Unit::Hour) {
-                seen_hour = true;
-            }
+        if let Some(glued) = parse_glued_components(tok) {
             parts.extend(glued);
             idx += 1;
             continue;
         }
         // Two-token `<amount> <unit>` like `10 months`, `2 weeks`, `a week`, `an hour`.
         if idx + 1 < rest.len()
-            && let Some(unit) = parse_unit(rest[idx + 1], seen_hour)
+            && let Some(unit) = parse_unit(rest[idx + 1])
             && let Some(component) = build_component(tok, unit)
         {
-            if unit == Unit::Hour {
-                seen_hour = true;
-            }
             parts.push(component);
             idx += 2;
             continue;
@@ -358,7 +402,7 @@ fn parse_relative(tokens: &[&str], now: DateTime<Local>) -> Option<ParsedSnooze>
         break;
     }
 
-    if parts.is_empty() {
+    if parts.is_empty() || parts.len() > MAX_PARTS {
         return None;
     }
 
@@ -381,104 +425,88 @@ fn parse_relative(tokens: &[&str], now: DateTime<Local>) -> Option<ParsedSnooze>
         return None;
     }
 
-    let when = if has_subday && !has_date {
-        let mut total_mins: i64 = 0;
-        for c in &parts {
-            match c.unit {
-                Unit::Minute => total_mins = total_mins.checked_add(c.amount as i64)?,
-                Unit::Hour => {
-                    total_mins =
-                        total_mins.checked_add((c.amount as i64) * 60 + c.extra_mins as i64)?
-                }
-                _ => unreachable!(),
-            }
-        }
-        now + Duration::minutes(total_mins)
-    } else if has_date && !has_subday {
-        let mut date = now.date_naive();
-        for c in &parts {
-            date = match c.unit {
-                Unit::Day => date + Duration::days(c.amount as i64),
-                Unit::Week => date + Duration::days(c.amount as i64 * 7),
-                Unit::Month => date.checked_add_months(Months::new(c.amount))?,
-                Unit::Year => date.checked_add_months(Months::new(c.amount.checked_mul(12)?))?,
-                _ => unreachable!(),
-            };
-        }
+    // The days, weeks, months and years first, then the hours and minutes on top.
+    let mut date = now.date_naive();
+    for c in &parts {
+        date = match c.unit {
+            Unit::Day => date.checked_add_days(Days::new(c.amount.into()))?,
+            Unit::Week => date.checked_add_days(Days::new(u64::from(c.amount) * 7))?,
+            Unit::Month => date.checked_add_months(Months::new(c.amount))?,
+            Unit::Year => date.checked_add_months(Months::new(c.amount.checked_mul(12)?))?,
+            Unit::Minute | Unit::Hour => date,
+        };
+    }
+    let minutes = subday_minutes(&parts)?;
+    let when = if !has_date {
+        now.checked_add_signed(Duration::minutes(minutes))?
+    } else if !has_subday {
         let time = explicit_time.map_or(DEFAULT_TIME, |t| t.clock);
         future_at(date, time, now)?
     } else {
-        // Mixed date + sub-day duration (e.g. `1d 2h`): advance date then add sub-day offset.
-        let mut date = now.date_naive();
-        let mut extra_mins: i64 = 0;
-        for c in &parts {
-            match c.unit {
-                Unit::Day => date += Duration::days(c.amount as i64),
-                Unit::Week => date += Duration::days(c.amount as i64 * 7),
-                Unit::Month => date = date.checked_add_months(Months::new(c.amount))?,
-                Unit::Year => {
-                    date = date.checked_add_months(Months::new(c.amount.checked_mul(12)?))?
-                }
-                Unit::Hour => {
-                    extra_mins =
-                        extra_mins.checked_add((c.amount as i64) * 60 + c.extra_mins as i64)?
-                }
-                Unit::Minute => extra_mins = extra_mins.checked_add(c.amount as i64)?,
-            }
-        }
-        let base = local_at(date, (now.hour(), now.minute()))?;
-        base + Duration::minutes(extra_mins)
+        // Mixed (`1d 2h`): that day at this time, then the hours and minutes.
+        local_at(date, (now.hour(), now.minute()))?
+            .checked_add_signed(Duration::minutes(minutes))?
     };
 
-    let label = relative_label(&parts, when, now);
+    let label = relative_label(&parts, when, now)?;
     Some(ParsedSnooze { label, when })
 }
 
-fn relative_label(parts: &[Component], when: DateTime<Local>, now: DateTime<Local>) -> String {
+/// The hours and minutes of `parts` together, in minutes. `None` past what a duration can be.
+fn subday_minutes(parts: &[Component]) -> Option<i64> {
+    parts.iter().try_fold(0i64, |total, c| {
+        let add = match c.unit {
+            Unit::Minute => i64::from(c.amount),
+            Unit::Hour => i64::from(c.amount) * 60 + i64::from(c.extra_mins),
+            _ => 0,
+        };
+        total.checked_add(add)
+    })
+}
+
+fn relative_label(
+    parts: &[Component],
+    when: DateTime<Local>,
+    now: DateTime<Local>,
+) -> Option<String> {
     // Pure sub-day total (handles `1h`, `10min`, `1.5h`, `1h30m`, `1h 30min`).
     if parts
         .iter()
         .all(|c| matches!(c.unit, Unit::Minute | Unit::Hour))
     {
-        let total_mins: u32 = parts
-            .iter()
-            .map(|c| match c.unit {
-                Unit::Minute => c.amount,
-                Unit::Hour => c.amount * 60 + c.extra_mins,
-                _ => 0,
-            })
-            .sum();
-        if total_mins < 60 {
-            return t!("snooze-guess-in-minutes", n = total_mins).to_string();
-        }
-        let h = total_mins / 60;
-        let m = total_mins % 60;
-        return if m == 0 {
-            t!("snooze-guess-in-hours", n = h).to_string()
+        let total_mins = subday_minutes(parts)?;
+        return Some(if total_mins < 60 {
+            t!("snooze-guess-in-minutes", n = total_mins).to_string()
+        } else if total_mins % 60 == 0 {
+            t!("snooze-guess-in-hours", n = total_mins / 60).to_string()
         } else {
-            t!("snooze-guess-in-hours-minutes", h = h, m = m).to_string()
-        };
+            t!(
+                "snooze-guess-in-hours-minutes",
+                h = total_mins / 60,
+                m = total_mins % 60
+            )
+            .to_string()
+        });
     }
 
-    // Single date-level component (`7d`, `2w`, `10m`, `1y`).
-    if parts.len() == 1 {
-        let c = parts[0];
-        return match c.unit {
+    // Single date-level component (`7d`, `2w`, `10mo`, `1y`).
+    if let [c] = parts {
+        return Some(match c.unit {
             Unit::Day => t!("snooze-guess-in-days", n = c.amount).to_string(),
             Unit::Week => t!("snooze-guess-in-weeks", n = c.amount).to_string(),
             Unit::Month => t!("snooze-guess-in-months", n = c.amount).to_string(),
             Unit::Year => t!("snooze-guess-in-years", n = c.amount).to_string(),
-            Unit::Minute | Unit::Hour => unreachable!(),
-        };
+            Unit::Minute | Unit::Hour => return None,
+        });
     }
 
     // Compound date duration (e.g. `1w 2d`, `1d 2h`): show the resolved day cleanly.
     let days = (when.date_naive() - now.date_naive()).num_days();
-    if days > 0 {
+    Some(if days > 0 {
         t!("snooze-guess-in-days", n = days).to_string()
     } else {
         t!("snooze-menu-later-today").to_string()
-    }
+    })
 }
 
 // ------------------------------------------------------------------ time of day & clock
@@ -503,7 +531,7 @@ enum TimeKind {
 fn parse_named_tod(tokens: &[&str]) -> Option<TimeOfDay> {
     match tokens {
         ["morning" | "morn"] => Some(TimeOfDay {
-            clock: MORNING_TIME,
+            clock: DEFAULT_TIME,
             kind: TimeKind::Morning,
         }),
         ["noon" | "midday"] => Some(TimeOfDay {
@@ -598,7 +626,7 @@ fn parse_standalone_clock(tokens: &[&str], now: DateTime<Local>) -> Option<Parse
     let (when, is_today) = today_or_tomorrow(clock, now)?;
     let time = clock_text(clock);
     let label = if is_today {
-        t!("snooze-guess-today-at", time = time).to_string()
+        t!("snooze-menu-today", time = time).to_string()
     } else {
         t!("snooze-guess-tomorrow-at", time = time).to_string()
     };
@@ -616,7 +644,7 @@ fn parse_standalone_period(tokens: &[&str], now: DateTime<Local>) -> Option<Pars
                     when,
                 })
             } else {
-                let when = now + Duration::hours(3);
+                let when = now.checked_add_signed(Duration::hours(3))?;
                 Some(ParsedSnooze {
                     label: t!("snooze-menu-in-three-hours").to_string(),
                     when,
@@ -624,9 +652,9 @@ fn parse_standalone_period(tokens: &[&str], now: DateTime<Local>) -> Option<Pars
             }
         }
         ["morning" | "morn"] => {
-            let (when, is_today) = today_or_tomorrow(MORNING_TIME, now)?;
+            let (when, is_today) = today_or_tomorrow(DEFAULT_TIME, now)?;
             let label = if is_today {
-                t!("snooze-guess-today-at", time = clock_text(MORNING_TIME)).to_string()
+                t!("snooze-menu-today", time = clock_text(DEFAULT_TIME)).to_string()
             } else {
                 t!("snooze-menu-tomorrow").to_string()
             };
@@ -636,14 +664,14 @@ fn parse_standalone_period(tokens: &[&str], now: DateTime<Local>) -> Option<Pars
             let (when, is_today) = today_or_tomorrow(NOON_TIME, now)?;
             let time = clock_text(NOON_TIME);
             let label = if is_today {
-                t!("snooze-guess-today-at", time = time).to_string()
+                t!("snooze-menu-today", time = time).to_string()
             } else {
                 t!("snooze-guess-tomorrow-at", time = time).to_string()
             };
             Some(ParsedSnooze { label, when })
         }
         ["midnight"] => {
-            let when = future_at(today + Duration::days(1), (0, 0), now)?;
+            let when = future_at(today.checked_add_days(Days::new(1))?, (0, 0), now)?;
             Some(ParsedSnooze {
                 label: t!("snooze-guess-tomorrow-at", time = clock_text((0, 0))).to_string(),
                 when,
@@ -690,9 +718,9 @@ fn parse_standalone_period(tokens: &[&str], now: DateTime<Local>) -> Option<Pars
         ["eow"] | ["end", "of", "week"] => {
             let when = if today.weekday() == Weekday::Fri {
                 future_at(today, EOD_TIME, now)
-                    .or_else(|| future_at(today + Duration::days(7), EOD_TIME, now))?
+                    .or_else(|| future_at(today.checked_add_days(Days::new(7))?, EOD_TIME, now))?
             } else {
-                let fri = coming_weekday(today, Weekday::Fri);
+                let fri = coming_weekday(today, Weekday::Fri)?;
                 future_at(fri, EOD_TIME, now)?
             };
             Some(ParsedSnooze {
@@ -719,7 +747,7 @@ fn end_of_month(date: NaiveDate) -> NaiveDate {
     let first = date.with_day(1).unwrap_or(date);
     first
         .checked_add_months(Months::new(1))
-        .map(|next| next - Duration::days(1))
+        .and_then(|next| next.pred_opt())
         .unwrap_or(date)
 }
 
@@ -755,22 +783,25 @@ fn split_time<'a>(tokens: &'a [&'a str]) -> Option<(&'a [&'a str], TimeOfDay)> {
         }
     }
 
-    // Try peeling from the start (`4pm mon`, `4 pm tomorrow`, `10am on fri`).
-    for take in [2usize, 1] {
-        if n <= take {
-            continue;
-        }
-        let head = &tokens[..take];
-        let mut tail = &tokens[take..];
-        if tail.first() == Some(&"on") {
-            tail = &tail[1..];
-        }
-        if tail.is_empty() {
-            continue;
-        }
-        // Leading time needs a marker or named period (so `5 jan` isn't misread as `5pm jan`).
-        if let Some(tod) = parse_tod_tokens(head, false) {
-            return Some((tail, tod));
+    // Try peeling from the start (`4pm mon`, `4 pm tomorrow`, `10am on fri`), a time with
+    // a marker or a named period first; then a bare hour (`4 mon`), which only comes this far
+    // once the whole was not a date (`5 jan` is the 5th of January, read before this).
+    for allow_bare_hour in [false, true] {
+        for take in [2usize, 1] {
+            if n <= take {
+                continue;
+            }
+            let head = &tokens[..take];
+            let mut tail = &tokens[take..];
+            if tail.first() == Some(&"on") {
+                tail = &tail[1..];
+            }
+            if tail.is_empty() {
+                continue;
+            }
+            if let Some(tod) = parse_tod_tokens(head, allow_bare_hour) {
+                return Some((tail, tod));
+            }
         }
     }
 
@@ -792,18 +823,19 @@ fn parse_weekday(word: &str) -> Option<Weekday> {
 }
 
 /// Strictly after `today`: 1..=7 days ahead.
-fn coming_weekday(today: NaiveDate, target: Weekday) -> NaiveDate {
-    let from = today.weekday().num_days_from_monday() as i64;
-    let to = target.num_days_from_monday() as i64;
-    let delta = (to - from).rem_euclid(7);
-    today + Duration::days(if delta == 0 { 7 } else { delta })
+fn coming_weekday(today: NaiveDate, target: Weekday) -> Option<NaiveDate> {
+    let from = today.weekday().num_days_from_monday();
+    let to = target.num_days_from_monday();
+    let delta = (to + 7 - from) % 7;
+    today.checked_add_days(Days::new(if delta == 0 { 7 } else { delta.into() }))
 }
 
 /// `target` inside the next Monday-Sunday calendar week after `today`.
-fn next_week_weekday(today: NaiveDate, target: Weekday) -> NaiveDate {
-    let days_to_next_mon = 7 - today.weekday().num_days_from_monday() as i64;
-    let next_mon = today + Duration::days(days_to_next_mon);
-    next_mon + Duration::days(target.num_days_from_monday() as i64)
+fn next_week_weekday(today: NaiveDate, target: Weekday) -> Option<NaiveDate> {
+    let to_next_monday = 7 - today.weekday().num_days_from_monday();
+    today.checked_add_days(Days::new(
+        (to_next_monday + target.num_days_from_monday()).into(),
+    ))
 }
 
 fn parse_month(word: &str) -> Option<u32> {
@@ -876,7 +908,7 @@ fn parse_date_with_time(
                     TimeKind::Afternoon => t!("snooze-guess-this-afternoon").to_string(),
                     TimeKind::Evening => t!("snooze-guess-this-evening").to_string(),
                     TimeKind::Night => t!("snooze-guess-tonight").to_string(),
-                    _ => t!("snooze-guess-today-at", time = clock_text(tod.clock)).to_string(),
+                    _ => t!("snooze-menu-today", time = clock_text(tod.clock)).to_string(),
                 };
                 return Some(ParsedSnooze { label, when });
             }
@@ -885,7 +917,7 @@ fn parse_date_with_time(
 
         // Tomorrow: `t`, `tm`, `tmr`, `tmrw`, `tom`, `tomo`, `tomorrow`
         ["t" | "tm" | "tmr" | "tmrw" | "tom" | "tomo" | "tomorrow"] => {
-            let date = today + Duration::days(1);
+            let date = today.checked_add_days(Days::new(1))?;
             let when = future_at(date, clock, now)?;
             let label = match tod {
                 None => t!("snooze-menu-tomorrow").to_string(),
@@ -908,7 +940,7 @@ fn parse_date_with_time(
 
         // Day after tomorrow
         ["day", "after", "tomorrow"] | ["dat"] => {
-            let date = today + Duration::days(2);
+            let date = today.checked_add_days(Days::new(2))?;
             let when = future_at(date, clock, now)?;
             return Some(ParsedSnooze {
                 label: t!("snooze-guess-in-days", n = 2).to_string(),
@@ -922,12 +954,12 @@ fn parse_date_with_time(
                 if tod.is_some() && future_at(today, clock, now).is_some() {
                     (today, true)
                 } else {
-                    (today + Duration::days(7), false)
+                    (today.checked_add_days(Days::new(7))?, false)
                 }
             } else if today.weekday() == Weekday::Sun {
-                (coming_weekday(today, Weekday::Sat), false)
+                (coming_weekday(today, Weekday::Sat)?, false)
             } else {
-                (coming_weekday(today, Weekday::Sat), true)
+                (coming_weekday(today, Weekday::Sat)?, true)
             };
             let when = future_at(date, clock, now)?;
             let label = if is_this {
@@ -940,10 +972,11 @@ fn parse_date_with_time(
 
         // Next weekend: `nwe`, `next weekend`
         ["nwe"] | ["next", "weekend"] => {
+            let saturday = coming_weekday(today, Weekday::Sat)?;
             let date = if matches!(today.weekday(), Weekday::Sat | Weekday::Sun) {
-                coming_weekday(today, Weekday::Sat)
+                saturday
             } else {
-                coming_weekday(today, Weekday::Sat) + Duration::days(7)
+                saturday.checked_add_days(Days::new(7))?
             };
             let when = future_at(date, clock, now)?;
             return Some(ParsedSnooze {
@@ -954,7 +987,7 @@ fn parse_date_with_time(
 
         // Next week: `nw`, `next week`, `next wk`, `next w`, `nextweek` -> next Monday
         ["nw" | "nextweek"] | ["next", "week" | "wk" | "w"] => {
-            let date = coming_weekday(today, Weekday::Mon);
+            let date = coming_weekday(today, Weekday::Mon)?;
             let when = future_at(date, clock, now)?;
             return Some(ParsedSnooze {
                 label: t!("snooze-menu-next-week").to_string(),
@@ -985,7 +1018,7 @@ fn parse_date_with_time(
         // Next <weekday>: `next mon`, `next fri`
         ["next", day] => {
             let target = parse_weekday(day)?;
-            let date = next_week_weekday(today, target);
+            let date = next_week_weekday(today, target)?;
             let when = future_at(date, clock, now)?;
             let weekday_name = crate::when::day(date, crate::when::FULL_WEEKDAY);
             return Some(ParsedSnooze {
@@ -1003,13 +1036,13 @@ fn parse_date_with_time(
                 {
                     today
                 } else {
-                    coming_weekday(today, target)
+                    coming_weekday(today, target)?
                 };
                 let when = future_at(date, clock, now)?;
                 let weekday_name = crate::when::day(date, crate::when::FULL_WEEKDAY);
-                let next_mon = coming_weekday(today, Weekday::Mon);
+                let next_mon = coming_weekday(today, Weekday::Mon)?;
                 let label = if date == today {
-                    t!("snooze-guess-today-at", time = clock_text(clock)).to_string()
+                    t!("snooze-menu-today", time = clock_text(clock)).to_string()
                 } else if date >= next_mon {
                     t!("snooze-guess-next-day", day = weekday_name).to_string()
                 } else {
@@ -1037,8 +1070,6 @@ fn parse_calendar_date(
     clock: (u32, u32),
     now: DateTime<Local>,
 ) -> Option<NaiveDate> {
-    let today = now.date_naive();
-
     match tokens {
         // Single token: ISO `YYYY-MM-DD`, slash `M/D` / `M/D/YYYY`, or ordinal `15th`.
         [one] => {
@@ -1080,10 +1111,7 @@ fn parse_calendar_date(
             let date = NaiveDate::from_ymd_opt(year, month, day)?;
             future_at(date, clock, now).map(|_| date)
         }
-        _ => {
-            let _ = today;
-            None
-        }
+        _ => None,
     }
 }
 
@@ -1099,22 +1127,31 @@ fn parse_iso_date(s: &str) -> Option<NaiveDate> {
 }
 
 fn parse_slash_date(s: &str, clock: (u32, u32), now: DateTime<Local>) -> Option<NaiveDate> {
+    let month_first = crate::when::month_first(crate::i18n::language());
+    parse_slash_date_as(s, month_first, clock, now)
+}
+
+/// `M/D` (or `D/M` without `month_first`), with a year after it or not. A number over 12
+/// can only be the day, whichever way round.
+fn parse_slash_date_as(
+    s: &str,
+    month_first: bool,
+    clock: (u32, u32),
+    now: DateTime<Local>,
+) -> Option<NaiveDate> {
     let parts: Vec<&str> = s.split('/').collect();
     if !(2..=3).contains(&parts.len()) {
         return None;
     }
     let a: u32 = parts[0].parse().ok()?;
     let b: u32 = parts[1].parse().ok()?;
-    let day_first = crate::i18n::language() != crate::i18n::Language::English;
-    let (month, day) = if a > 12 && (1..=12).contains(&b) {
-        (b, a)
-    } else if b > 12 && (1..=12).contains(&a) {
-        (a, b)
-    } else if day_first {
-        (b, a)
+    // A number over 12 can only be the day; else the language's order.
+    let day_first = if a > 12 || b > 12 {
+        a > 12
     } else {
-        (a, b)
+        !month_first
     };
+    let (month, day) = if day_first { (b, a) } else { (a, b) };
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
@@ -1167,27 +1204,35 @@ fn next_day_of_month(day: u32, clock: (u32, u32), now: DateTime<Local>) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n::Language;
+
+    fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Local> {
+        local_at(NaiveDate::from_ymd_opt(y, mo, d).unwrap(), (h, mi)).unwrap()
+    }
 
     /// Tuesday, Dec 22, 2026 at 14:54:00 local time.
     fn now_tue_1454() -> DateTime<Local> {
-        Local
-            .with_ymd_and_hms(2026, 12, 22, 14, 54, 0)
-            .single()
-            .unwrap()
+        at(2026, 12, 22, 14, 54)
     }
 
     fn ymdhm(dt: DateTime<Local>) -> (i32, u32, u32, u32, u32) {
         (dt.year(), dt.month(), dt.day(), dt.hour(), dt.minute())
     }
 
+    /// What `input` resolves to at `now`.
+    fn when(input: &str, now: DateTime<Local>) -> (i32, u32, u32, u32, u32) {
+        ymdhm(parse(input, now).unwrap_or_else(|| panic!("{input}")).when)
+    }
+
     #[test]
     fn user_requested_examples_parse_as_expected() {
+        crate::i18n::set(Language::English);
         let now = now_tue_1454();
 
         // mon = next monday (Dec 28, 9:00)
         let mon = parse("mon", now).expect("mon");
         assert_eq!(ymdhm(mon.when), (2026, 12, 28, 9, 0));
-        assert_eq!(mon.label, "Next Monday");
+        assert_eq!(mon.label, "Monday next week");
 
         // t = tomorrow (Dec 23, 9:00)
         let t = parse("t", now).expect("t");
@@ -1197,30 +1242,19 @@ mod tests {
         // 4pm before 4pm = today 4pm
         let four_pm = parse("4pm", now).expect("4pm");
         assert_eq!(ymdhm(four_pm.when), (2026, 12, 22, 16, 0));
-        assert!(four_pm.label.starts_with("Today at "), "{}", four_pm.label);
+        assert!(four_pm.label.starts_with("Today, "), "{}", four_pm.label);
 
         // 4pm after 4pm = tomorrow 4pm
-        let after_four = Local
-            .with_ymd_and_hms(2026, 12, 22, 16, 15, 0)
-            .single()
-            .unwrap();
-        let next_four = parse("4pm", after_four).expect("4pm after 4pm");
+        let next_four = parse("4pm", at(2026, 12, 22, 16, 15)).expect("4pm after 4pm");
         assert_eq!(ymdhm(next_four.when), (2026, 12, 23, 16, 0));
         assert!(
-            next_four.label.starts_with("Tomorrow at "),
+            next_four.label.starts_with("Tomorrow, "),
             "{}",
             next_four.label
         );
 
         // 4pm at exact 4:00pm = tomorrow 4pm
-        let at_four = Local
-            .with_ymd_and_hms(2026, 12, 22, 16, 0, 0)
-            .single()
-            .unwrap();
-        assert_eq!(
-            ymdhm(parse("4pm", at_four).unwrap().when),
-            (2026, 12, 23, 16, 0)
-        );
+        assert_eq!(when("4pm", at(2026, 12, 22, 16, 0)), (2026, 12, 23, 16, 0));
 
         // nw, next week = next week (monday)
         for input in ["nw", "next week", "NEXT WEEK", "next wk"] {
@@ -1239,22 +1273,24 @@ mod tests {
         assert_eq!(ymdhm(one_h.when), (2026, 12, 22, 15, 54));
         assert_eq!(one_h.label, "In 1 hour");
 
-        // 10m, 10mo, 10 months = 10 months from now
-        for input in [
-            "10m",
-            "10mo",
-            "10 months",
-            "10 mo",
-            "in 10m",
-            "in 10 months",
-        ] {
+        // Months need `mo` or more.
+        for input in ["10mo", "10 months", "10 mo", "in 10 months", "10mos"] {
             let p = parse(input, now).unwrap_or_else(|| panic!("{input}"));
             assert_eq!(ymdhm(p.when), (2027, 10, 22, 9, 0), "{input}");
             assert_eq!(p.label, "In 10 months", "{input}");
         }
 
-        // 10min = 10 minutes from now
-        for input in ["10min", "10 min", "10mins", "10 minutes", "in 10min"] {
+        // `m` is minutes, glued or not.
+        for input in [
+            "10m",
+            "10 m",
+            "in 10m",
+            "10min",
+            "10 min",
+            "10mins",
+            "10 minutes",
+            "in 10min",
+        ] {
             let p = parse(input, now).unwrap_or_else(|| panic!("{input}"));
             assert_eq!(ymdhm(p.when), (2026, 12, 22, 15, 4), "{input}");
             assert_eq!(p.label, "In 10 minutes", "{input}");
@@ -1269,12 +1305,27 @@ mod tests {
     }
 
     #[test]
+    fn mon_is_monday_never_months() {
+        crate::i18n::set(Language::English);
+        let now = now_tue_1454();
+        // Monday the 28th at 4 (as a bare hour reads, `parse_time`), not four months on.
+        let four_mon = when("4 mon", now);
+        let (y, m, d, h, min) = four_mon;
+        assert_eq!((y, m, d, h % 12, min), (2026, 12, 28, 4, 0));
+        assert_eq!(when("mon 4", now), four_mon);
+        assert_eq!(when("4pm mon", now), (2026, 12, 28, 16, 0));
+        // A day and its month still read as a date, not an hour.
+        assert_eq!(when("5 jan", now), (2027, 1, 5, 9, 0));
+    }
+
+    #[test]
     fn weekdays_and_next_weekdays_resolve_accurately() {
+        crate::i18n::set(Language::English);
         let now = now_tue_1454(); // Tue Dec 22, 2026
 
         // Later this week: coming occurrence
-        assert_eq!(ymdhm(parse("wed", now).unwrap().when), (2026, 12, 23, 9, 0));
-        assert_eq!(ymdhm(parse("thu", now).unwrap().when), (2026, 12, 24, 9, 0));
+        assert_eq!(when("wed", now), (2026, 12, 23, 9, 0));
+        assert_eq!(when("thu", now), (2026, 12, 24, 9, 0));
         let fri = parse("fri", now).unwrap();
         assert_eq!(ymdhm(fri.when), (2026, 12, 25, 9, 0));
         assert_eq!(fri.label, "Friday");
@@ -1282,30 +1333,69 @@ mod tests {
         // Same weekday without time -> next week
         let tue = parse("tue", now).unwrap();
         assert_eq!(ymdhm(tue.when), (2026, 12, 29, 9, 0));
-        assert_eq!(tue.label, "Next Tuesday");
+        assert_eq!(tue.label, "Tuesday next week");
 
         // Same weekday with future time -> today
-        let tue_4pm = parse("tue 4pm", now).unwrap();
-        assert_eq!(ymdhm(tue_4pm.when), (2026, 12, 22, 16, 0));
+        assert_eq!(when("tue 4pm", now), (2026, 12, 22, 16, 0));
 
         // Explicit `next <weekday>` -> next calendar week
         let next_fri = parse("next fri", now).unwrap();
         assert_eq!(ymdhm(next_fri.when), (2027, 1, 1, 9, 0));
-        assert_eq!(next_fri.label, "Next Friday");
+        assert_eq!(next_fri.label, "Friday next week");
 
         // `mon` on a Monday -> next Monday (7 days)
-        let mon_now = Local
-            .with_ymd_and_hms(2026, 12, 21, 10, 0, 0)
-            .single()
-            .unwrap();
+        assert_eq!(when("mon", at(2026, 12, 21, 10, 0)), (2026, 12, 28, 9, 0));
+    }
+
+    #[test]
+    fn end_of_week_weekend_and_next_week_from_each_day() {
+        // Fri 25 Dec 2026, before and after 17:00.
+        assert_eq!(when("eow", at(2026, 12, 25, 10, 0)), (2026, 12, 25, 17, 0));
+        assert_eq!(when("eow", at(2026, 12, 25, 18, 0)), (2027, 1, 1, 17, 0));
+        // Saturday and Sunday: the coming Friday.
+        assert_eq!(when("eow", at(2026, 12, 26, 10, 0)), (2027, 1, 1, 17, 0));
+        assert_eq!(when("eow", at(2026, 12, 27, 10, 0)), (2027, 1, 1, 17, 0));
+
+        // The weekend from a Friday is the next day; from a Saturday, the one after (a
+        // time still ahead today stays today); from a Sunday, the coming Saturday.
+        assert_eq!(when("we", at(2026, 12, 25, 10, 0)), (2026, 12, 26, 9, 0));
+        assert_eq!(when("we", at(2026, 12, 26, 10, 0)), (2027, 1, 2, 9, 0));
         assert_eq!(
-            ymdhm(parse("mon", mon_now).unwrap().when),
-            (2026, 12, 28, 9, 0)
+            when("we 4pm", at(2026, 12, 26, 10, 0)),
+            (2026, 12, 26, 16, 0)
         );
+        assert_eq!(when("we", at(2026, 12, 27, 10, 0)), (2027, 1, 2, 9, 0));
+
+        // Next week is always the coming Monday, from a Sunday the next day.
+        assert_eq!(when("nw", at(2026, 12, 25, 10, 0)), (2026, 12, 28, 9, 0));
+        assert_eq!(when("nw", at(2026, 12, 27, 23, 0)), (2026, 12, 28, 9, 0));
+        assert_eq!(when("nw", at(2026, 12, 28, 8, 0)), (2027, 1, 4, 9, 0));
+    }
+
+    #[test]
+    fn later_is_this_evening_before_five_and_three_hours_after() {
+        crate::i18n::set(Language::English);
+        let before = parse("later", at(2026, 12, 22, 16, 59)).unwrap();
+        assert_eq!(ymdhm(before.when), (2026, 12, 22, 18, 0));
+        assert_eq!(before.label, "Later today");
+        let after = parse("later", at(2026, 12, 22, 17, 0)).unwrap();
+        assert_eq!(ymdhm(after.when), (2026, 12, 22, 20, 0));
+        assert_eq!(after.label, "In three hours");
+    }
+
+    #[test]
+    fn a_month_on_from_a_months_end_is_the_next_months_last_day() {
+        assert_eq!(when("1mo", at(2027, 1, 31, 10, 0)), (2027, 2, 28, 9, 0));
+        assert_eq!(when("1mo", at(2028, 1, 31, 10, 0)), (2028, 2, 29, 9, 0));
+        assert_eq!(when("1mo", at(2026, 8, 31, 10, 0)), (2026, 9, 30, 9, 0));
+        assert_eq!(when("eom", at(2026, 8, 31, 10, 0)), (2026, 9, 30, 9, 0));
+        assert_eq!(when("eom", at(2027, 2, 3, 10, 0)), (2027, 2, 28, 9, 0));
+        assert_eq!(when("nm", at(2026, 8, 31, 10, 0)), (2026, 9, 1, 9, 0));
     }
 
     #[test]
     fn compound_and_word_durations_work() {
+        crate::i18n::set(Language::English);
         let now = now_tue_1454();
 
         // Compound hours + minutes (`m` after `h` means minutes!)
@@ -1327,18 +1417,9 @@ mod tests {
         assert_eq!(half.label, "In 30 minutes");
 
         // Word numbers
-        assert_eq!(
-            ymdhm(parse("in a week", now).unwrap().when),
-            (2026, 12, 29, 9, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("in an hour", now).unwrap().when),
-            (2026, 12, 22, 15, 54)
-        );
-        assert_eq!(
-            ymdhm(parse("two days", now).unwrap().when),
-            (2026, 12, 24, 9, 0)
-        );
+        assert_eq!(when("in a week", now), (2026, 12, 29, 9, 0));
+        assert_eq!(when("in an hour", now), (2026, 12, 22, 15, 54));
+        assert_eq!(when("two days", now), (2026, 12, 24, 9, 0));
 
         // Duration + time of day
         let d_time = parse("7d 4pm", now).unwrap();
@@ -1357,86 +1438,70 @@ mod tests {
 
     #[test]
     fn combinations_periods_and_calendar_dates_work() {
+        crate::i18n::set(Language::English);
         let now = now_tue_1454();
 
         // Day + time in either order
-        assert_eq!(
-            ymdhm(parse("mon 4pm", now).unwrap().when),
-            (2026, 12, 28, 16, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("mon at 4:30 pm", now).unwrap().when),
-            (2026, 12, 28, 16, 30)
-        );
-        assert_eq!(
-            ymdhm(parse("4pm mon", now).unwrap().when),
-            (2026, 12, 28, 16, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("t 4pm", now).unwrap().when),
-            (2026, 12, 23, 16, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("t evening", now).unwrap().when),
-            (2026, 12, 23, 18, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("nw 10am", now).unwrap().when),
-            (2026, 12, 28, 10, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("we 11am", now).unwrap().when),
-            (2026, 12, 26, 11, 0)
-        );
+        assert_eq!(when("mon 4pm", now), (2026, 12, 28, 16, 0));
+        assert_eq!(when("mon at 4:30 pm", now), (2026, 12, 28, 16, 30));
+        assert_eq!(when("4pm mon", now), (2026, 12, 28, 16, 0));
+        assert_eq!(when("t 4pm", now), (2026, 12, 23, 16, 0));
+        assert_eq!(when("t evening", now), (2026, 12, 23, 18, 0));
+        assert_eq!(when("nw 10am", now), (2026, 12, 28, 10, 0));
+        assert_eq!(when("we 11am", now), (2026, 12, 26, 11, 0));
 
         // Periods
-        assert_eq!(
-            ymdhm(parse("tonight", now).unwrap().when),
-            (2026, 12, 22, 20, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("evening", now).unwrap().when),
-            (2026, 12, 22, 18, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("eod", now).unwrap().when),
-            (2026, 12, 22, 17, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("eow", now).unwrap().when),
-            (2026, 12, 25, 17, 0)
-        );
-        assert_eq!(ymdhm(parse("eom", now).unwrap().when), (2026, 12, 31, 9, 0));
-        assert_eq!(ymdhm(parse("nm", now).unwrap().when), (2027, 1, 1, 9, 0));
-        assert_eq!(ymdhm(parse("ny", now).unwrap().when), (2027, 1, 1, 9, 0));
+        assert_eq!(when("tonight", now), (2026, 12, 22, 20, 0));
+        assert_eq!(when("evening", now), (2026, 12, 22, 18, 0));
+        assert_eq!(when("eod", now), (2026, 12, 22, 17, 0));
+        assert_eq!(when("eow", now), (2026, 12, 25, 17, 0));
+        assert_eq!(when("eom", now), (2026, 12, 31, 9, 0));
+        assert_eq!(when("nm", now), (2027, 1, 1, 9, 0));
+        assert_eq!(when("ny", now), (2027, 1, 1, 9, 0));
 
         // Calendar dates
-        assert_eq!(
-            ymdhm(parse("dec 25", now).unwrap().when),
-            (2026, 12, 25, 9, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("25 dec", now).unwrap().when),
-            (2026, 12, 25, 9, 0)
-        );
-        assert_eq!(ymdhm(parse("jan 5", now).unwrap().when), (2027, 1, 5, 9, 0));
-        assert_eq!(
-            ymdhm(parse("jan 5 4pm", now).unwrap().when),
-            (2027, 1, 5, 16, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("12/25", now).unwrap().when),
-            (2026, 12, 25, 9, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("2027-02-14", now).unwrap().when),
-            (2027, 2, 14, 9, 0)
-        );
-        assert_eq!(
-            ymdhm(parse("25th", now).unwrap().when),
-            (2026, 12, 25, 9, 0)
-        );
-        assert_eq!(ymdhm(parse("15th", now).unwrap().when), (2027, 1, 15, 9, 0));
+        assert_eq!(when("dec 25", now), (2026, 12, 25, 9, 0));
+        assert_eq!(when("25 dec", now), (2026, 12, 25, 9, 0));
+        assert_eq!(when("jan 5", now), (2027, 1, 5, 9, 0));
+        assert_eq!(when("jan 5 4pm", now), (2027, 1, 5, 16, 0));
+        assert_eq!(when("12/25", now), (2026, 12, 25, 9, 0));
+        assert_eq!(when("2027-02-14", now), (2027, 2, 14, 9, 0));
+        assert_eq!(when("25th", now), (2026, 12, 25, 9, 0));
+        assert_eq!(when("15th", now), (2027, 1, 15, 9, 0));
+    }
+
+    #[test]
+    fn slash_dates_put_the_month_first_where_the_language_does() {
+        let now = now_tue_1454();
+        let date = |s: &str, month_first: bool| {
+            parse_slash_date_as(s, month_first, DEFAULT_TIME, now).map(|d| (d.month(), d.day()))
+        };
+        assert_eq!(date("1/2", true), Some((1, 2)));
+        assert_eq!(date("1/2", false), Some((2, 1)));
+        // A number over 12 is the day, whichever way round.
+        assert_eq!(date("25/12", true), Some((12, 25)));
+        assert_eq!(date("12/25", false), Some((12, 25)));
+
+        use crate::when::month_first;
+        for language in [
+            Language::English,
+            Language::Japanese,
+            Language::Korean,
+            Language::ChineseSimplified,
+            Language::ChineseTraditional,
+            Language::Hungarian,
+        ] {
+            assert!(month_first(language), "{language:?}");
+        }
+        for language in [
+            Language::German,
+            Language::French,
+            Language::PortugueseBrazil,
+            Language::Russian,
+            Language::Greek,
+        ] {
+            assert!(!month_first(language), "{language:?}");
+        }
     }
 
     #[test]
@@ -1461,7 +1526,32 @@ mod tests {
     }
 
     #[test]
+    fn huge_or_pasted_input_is_not_a_time_and_never_panics() {
+        let now = now_tue_1454();
+        // Each part alone is in range; together they would run off the calendar.
+        let many = "36500d ".repeat(3000);
+        assert!(parse(&many, now).is_none());
+        let glued = "36500d".repeat(3000);
+        assert!(parse(&glued, now).is_none());
+        // Within the length, but more parts than a duration has.
+        assert!(parse("1d 1d 1d 1d 1d 1d 1d", now).is_none());
+        assert!(parse("1d1d1d1d1d1d1d", now).is_none());
+        // Over the length, even when its start is a time.
+        let long = format!("7d {}", "x".repeat(MAX_INPUT));
+        assert!(parse(&long, now).is_none());
+        let pasted = "9".repeat(10_000);
+        assert!(parse(&pasted, now).is_none());
+        // The largest of each still resolves, without overflow.
+        assert!(parse("100y", now).is_some());
+        assert!(parse("36500d 5200w", now).is_some());
+        assert!(parse("87600h 525600min", now).is_some());
+        // Six parts is still a duration.
+        assert_eq!(when("1d 1d 1d 1d 1d 1d", now), (2026, 12, 28, 9, 0));
+    }
+
+    #[test]
     fn guess_hint_shows_year_only_for_other_years() {
+        crate::i18n::set(Language::English);
         let now = now_tue_1454();
         let today = parse("1h", now).unwrap();
         assert!(guess_hint(today.when, now).starts_with("Today"));
@@ -1470,8 +1560,122 @@ mod tests {
         let hint = guess_hint(same_year.when, now);
         assert!(!hint.contains("2026"), "{hint}");
 
-        let next_year = parse("10m", now).unwrap();
+        let next_year = parse("10mo", now).unwrap();
         let hint = guess_hint(next_year.when, now);
         assert!(hint.contains("2027"), "{hint}");
+    }
+
+    #[test]
+    fn examples_outside_english_are_only_forms_every_language_reads() {
+        let now = now_tue_1454();
+        let (short, full) = (
+            examples_in(false, true, now),
+            examples_in(false, false, now),
+        );
+        for list in [&short, &full] {
+            for form in list.split(", ") {
+                assert!(parse(form, now).is_some(), "{form}");
+                // No words and no slash dates: digits with a unit, a 24-hour time, ISO.
+                assert!(!form.contains('/'), "{form}");
+                assert!(
+                    form.starts_with(|c: char| c.is_ascii_digit()),
+                    "{form} starts with a word"
+                );
+                assert!(!form.ends_with('m') || form.ends_with("min"), "{form}");
+            }
+        }
+        assert!(full.contains("2027-01-15"), "{full}");
+        for form in examples_in(true, false, now).split(", ") {
+            assert!(parse(form, now).is_some(), "{form}");
+        }
+    }
+
+    /// A zone an hour ahead of UTC, two in summer: the clocks go forward at 2:00 on
+    /// 28 March 2027 (2:00 to 2:59 never happen) and back at 3:00 on 31 October 2027 (2:00
+    /// to 2:59 happen twice), as in central Europe.
+    #[derive(Clone, Copy, Debug)]
+    struct Summer;
+
+    impl Summer {
+        fn local(y: i32, m: u32, d: u32, h: u32) -> chrono::NaiveDateTime {
+            NaiveDate::from_ymd_opt(y, m, d)
+                .unwrap()
+                .and_hms_opt(h, 0, 0)
+                .unwrap()
+        }
+        fn winter() -> chrono::FixedOffset {
+            chrono::FixedOffset::east_opt(3600).unwrap()
+        }
+        fn summer() -> chrono::FixedOffset {
+            chrono::FixedOffset::east_opt(7200).unwrap()
+        }
+    }
+
+    impl TimeZone for Summer {
+        type Offset = chrono::FixedOffset;
+
+        fn from_offset(_: &chrono::FixedOffset) -> Self {
+            Summer
+        }
+
+        fn offset_from_local_date(&self, local: &NaiveDate) -> LocalResult<chrono::FixedOffset> {
+            self.offset_from_local_datetime(&local.and_hms_opt(12, 0, 0).unwrap())
+        }
+
+        fn offset_from_local_datetime(
+            &self,
+            local: &chrono::NaiveDateTime,
+        ) -> LocalResult<chrono::FixedOffset> {
+            let (forward, back) = (Self::local(2027, 3, 28, 2), Self::local(2027, 10, 31, 2));
+            let hour = Duration::hours(1);
+            if *local < forward || *local >= back + hour {
+                LocalResult::Single(Self::winter())
+            } else if *local < forward + hour {
+                LocalResult::None
+            } else if *local < back {
+                LocalResult::Single(Self::summer())
+            } else {
+                LocalResult::Ambiguous(Self::summer(), Self::winter())
+            }
+        }
+
+        fn offset_from_utc_date(&self, utc: &NaiveDate) -> chrono::FixedOffset {
+            self.offset_from_utc_datetime(&utc.and_hms_opt(12, 0, 0).unwrap())
+        }
+
+        fn offset_from_utc_datetime(&self, utc: &chrono::NaiveDateTime) -> chrono::FixedOffset {
+            // 2:00 winter time and 3:00 summer time are both 1:00 UTC.
+            if *utc >= Self::local(2027, 3, 28, 1) && *utc < Self::local(2027, 10, 31, 1) {
+                Self::summer()
+            } else {
+                Self::winter()
+            }
+        }
+    }
+
+    #[test]
+    fn a_time_the_clocks_skip_is_the_first_one_after_them() {
+        let day = NaiveDate::from_ymd_opt(2027, 3, 28).unwrap();
+        let when = resolve(&Summer, day, (2, 30)).expect("not None in the gap");
+        assert_eq!((when.hour(), when.minute()), (3, 0));
+        assert_eq!(when.naive_utc(), Summer::local(2027, 3, 28, 1));
+        // Either side of the gap is as typed.
+        let before = resolve(&Summer, day, (1, 59)).unwrap();
+        assert_eq!((before.hour(), before.minute()), (1, 59));
+        let after = resolve(&Summer, day, (3, 0)).unwrap();
+        assert_eq!(after, when);
+    }
+
+    #[test]
+    fn a_time_that_happens_twice_is_the_first_of_the_two() {
+        let day = NaiveDate::from_ymd_opt(2027, 10, 31).unwrap();
+        let when = resolve(&Summer, day, (2, 30)).expect("a time");
+        assert_eq!((when.hour(), when.minute()), (2, 30));
+        // Still summer time: 0:30 UTC, not 1:30.
+        assert_eq!(when.offset().local_minus_utc(), 7200);
+        assert_eq!(
+            when.naive_utc(),
+            Summer::local(2027, 10, 31, 0) + Duration::minutes(30)
+        );
     }
 }

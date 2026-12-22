@@ -16,10 +16,9 @@ const HEADER: f32 = 28.;
 /// The smart time input field at the top of the list, plus the gap below it.
 const QUERY_ROW: f32 = 34.;
 const QUERY_GAP: f32 = 6.;
-/// The guessed time row shown first in the list when something is understood.
+/// Under the field, always there so the menu never changes size as one types: the time
+/// typed as it is understood, or what can be typed.
 const GUESS_ROW: f32 = 46.;
-/// The helper hint row shown when typed text is not yet understood.
-const HINT_ROW: f32 = 30.;
 const DIVIDER: f32 = 9.;
 /// The card's padding and border, top and bottom together.
 const CHROME: f32 = 2. * 6. + 2.;
@@ -107,33 +106,19 @@ pub(super) enum Mode {
     Calendar(NaiveDate, bool),
 }
 
-/// Extra row above the quick times in `Mode::List` when something is typed.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ListTop {
-    Empty,
-    Guessed,
-    Hint,
-}
-
 impl Mode {
-    /// How tall the menu is with `rows` times, and the reply switch under them or not.
+    /// How tall the menu is with `rows` times, and the reply switch under them or not. The
+    /// list's height holds the field and the row under it whatever is typed: a pop-up is
+    /// never resized once open (`popup::open`).
     fn height(self, rows: usize, switch: bool) -> f32 {
-        self.height_with_top(rows, switch, ListTop::Empty)
-    }
-
-    fn height_with_top(self, rows: usize, switch: bool, top: ListTop) -> f32 {
         match self {
             Mode::List => {
-                let extra = match top {
-                    ListTop::Empty => 0.,
-                    ListTop::Guessed => GUESS_ROW + DIVIDER,
-                    ListTop::Hint => HINT_ROW + DIVIDER,
-                };
                 CHROME
                     + HEADER
                     + QUERY_ROW
                     + QUERY_GAP
-                    + extra
+                    + GUESS_ROW
+                    + DIVIDER
                     + rows as f32 * ROW
                     + DIVIDER
                     + ROW
@@ -325,6 +310,23 @@ pub(in crate::app) struct Guess {
     pub(in crate::app) subtitle: String,
 }
 
+impl Guess {
+    /// What `text` (trimmed, not empty) reads as at `now`, if it is a time still ahead.
+    fn of(text: &str, now: chrono::DateTime<Local>) -> Option<Guess> {
+        let parsed = parse::parse(text, now)?;
+        Some(Guess {
+            choice: SnoozeChoice {
+                icon: "clock",
+                label: parsed.label,
+                hint: parse::guess_hint(parsed.when, now),
+                until_ms: parsed.when.timestamp_millis(),
+                no_reply: false,
+            },
+            subtitle: parse::guess_subtitle(parsed.when, now),
+        })
+    }
+}
+
 pub(super) struct SnoozeMenu {
     owner: gpui::WeakEntity<Nimbra>,
     purpose: Purpose,
@@ -376,16 +378,6 @@ impl SnoozeMenu {
         self.guess_offset() + self.choices.len()
     }
 
-    fn list_top(&self) -> ListTop {
-        if self.guess.is_some() {
-            ListTop::Guessed
-        } else if !self.query_empty {
-            ListTop::Hint
-        } else {
-            ListTop::Empty
-        }
-    }
-
     fn rows(&self) -> usize {
         self.guess_offset() + self.choices.len() + 1 + usize::from(self.purpose.has_switch())
     }
@@ -393,35 +385,37 @@ impl SnoozeMenu {
     fn query_changed(&mut self, cx: &mut Context<Self>) {
         let text = self.query.read(cx).text();
         let trimmed = text.trim();
-        if trimmed.is_empty() {
-            self.query_empty = true;
+        let was_empty = self.query_empty;
+        self.query_empty = trimmed.is_empty();
+        if self.query_empty {
             self.guess = None;
-            self.sel = Some(0);
-        } else {
-            self.query_empty = false;
-            let now = Local::now();
-            match parse::parse(trimmed, now) {
-                Some(parsed) => {
-                    let choice = SnoozeChoice {
-                        icon: "sparkles",
-                        label: parsed.label,
-                        hint: parse::guess_hint(parsed.when, now),
-                        until_ms: parsed.when.timestamp_millis(),
-                        no_reply: false,
-                    };
-                    let subtitle = parse::guess_subtitle(parsed.when, now);
-                    self.guess = Some(Guess { choice, subtitle });
-                    // Always highlight the guessed time as the first option.
-                    self.sel = Some(0);
-                }
-                None => {
-                    self.guess = None;
-                    // Avoid picking "Later today" if the user hits Enter on unrecognized text.
-                    self.sel = None;
-                }
+            // Emptied: back to the first time. Still empty (spaces): the lit row stays.
+            if !was_empty {
+                self.sel = Some(0);
             }
+        } else {
+            self.guess = Guess::of(trimmed, Local::now());
+            // The guess is lit first; text that is not a time lights nothing, so Enter
+            // doesn't pick Later today for it.
+            self.sel = self.guess.is_some().then_some(0);
         }
         cx.notify();
+    }
+
+    /// The guess picked (Enter, a click): what is typed is read again now, and taken as it
+    /// reads now. A guess whose time went by while the menu was open (4pm, typed at 3:59)
+    /// is not taken: the row shows what the text means now instead, for another Enter.
+    fn pick_guess(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(shown) = self.guess.as_ref() else {
+            return;
+        };
+        let now = Local::now();
+        let still_ahead = shown.choice.until_ms > now.timestamp_millis();
+        let text = self.query.read(cx).text();
+        match Guess::of(text.trim(), now) {
+            Some(fresh) if still_ahead => self.pick(fresh.choice, window, cx),
+            _ => self.query_changed(cx),
+        }
     }
 
     fn clear_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -600,9 +594,7 @@ impl SnoozeMenu {
     fn activate(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let offset = self.guess_offset();
         if offset == 1 && index == 0 {
-            if let Some(guess) = self.guess.clone() {
-                self.pick(guess.choice, window, cx);
-            }
+            self.pick_guess(window, cx);
         } else if let Some(choice) = index
             .checked_sub(offset)
             .and_then(|i| self.choices.get(i))
@@ -850,29 +842,14 @@ impl SnoozeMenu {
                 .px(dp(4.))
                 .child(div().h(dp(1.)).w_full().bg(t.border))
         };
-        let query_box = div()
-            .flex()
+        // Framed as the app's other search fields are.
+        let query_box = crate::ui::search_frame(t, false, field_focused)
             .flex_none()
-            .items_center()
-            .gap(dp(8.))
             .h(dp(QUERY_ROW))
             .mx(dp(4.))
             .mb(dp(QUERY_GAP))
-            .px(dp(10.))
-            .rounded(dp(8.))
-            .bg(t.hover)
-            .border_1()
-            .border_color(if field_focused {
-                t.focus
-            } else {
-                t.control_edge
-            })
             .child(icon(
-                if self.guess.is_some() {
-                    "sparkles"
-                } else {
-                    "clock"
-                },
+                "clock",
                 14.,
                 if self.guess.is_some() {
                     t.violet
@@ -898,65 +875,90 @@ impl SnoozeMenu {
                         .on_click(cx.listener(|this, _, window, cx| this.clear_query(window, cx))),
                 )
             });
-        let guess_row = self.guess.as_ref().map(|guess| {
-            let lit = self.sel == Some(0);
-            let picked = guess.choice.clone();
-            div()
-                .id(("snooze-row", 0usize))
-                .role(gpui::Role::MenuItem)
-                .aria_position_in_set(1)
-                .aria_size_of_set(self.rows())
-                .aria_label(guess.choice.label.clone())
-                .aria_description(guess.subtitle.clone())
-                .when(lit, |d| d.aria_active_descendant_of(&field))
-                .relative()
+        // Under the field, always the same height: the guess, or what can be typed.
+        let hint = t!(
+            "snooze-menu-type-hint",
+            examples = parse::examples(false, Local::now())
+        );
+        let slot = match self.guess.as_ref() {
+            Some(guess) => {
+                let lit = self.sel == Some(0);
+                div()
+                    // Keyed by the time: a new guess is a new row, so a screen reader on
+                    // the field says it as it changes.
+                    .id(("snooze-guess", guess.choice.until_ms as usize))
+                    .role(gpui::Role::MenuItem)
+                    .aria_position_in_set(1)
+                    .aria_size_of_set(self.rows())
+                    .aria_label(guess.choice.label.clone())
+                    .aria_description(guess.subtitle.clone())
+                    .when(lit, |d| d.aria_active_descendant_of(&field))
+                    .relative()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(dp(10.))
+                    .h(dp(GUESS_ROW))
+                    .px(dp(10.))
+                    .rounded(dp(8.))
+                    .cursor_pointer()
+                    .when(lit, |d| {
+                        d.bg(t.selected).child(crate::ui::focus_edge(t, 8.))
+                    })
+                    .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                        if *hovered && (crate::ui::set_keyboard_focus(false) || this.sel != Some(0))
+                        {
+                            this.sel = Some(0);
+                            cx.notify();
+                        }
+                    }))
+                    .on_click(cx.listener(|this, _, window, cx| this.pick_guess(window, cx)))
+                    .child(icon("clock", 16., t.violet))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(dp(0.))
+                            .flex()
+                            .flex_col()
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(t.text)
+                                    .truncate()
+                                    .child(guess.choice.label.clone()),
+                            )
+                            .child(meta(guess.subtitle.clone(), t.accent_text).truncate()),
+                    )
+                    .when(lit, |d| d.child(kbd(t, "↵")))
+                    .into_any_element()
+            }
+            // Typed, and not a time: said as it appears.
+            None if !self.query_empty => {
+                let not_a_time = t!("snooze-menu-not-a-time");
+                div()
+                    .id("snooze-not-a-time")
+                    .role(gpui::Role::Status)
+                    .aria_label(SharedString::from(format!("{not_a_time}. {hint}")))
+                    .aria_live(gpui::Live::Polite)
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .justify_center()
+                    .h(dp(GUESS_ROW))
+                    .px(dp(10.))
+                    .child(meta(not_a_time, t.error).truncate())
+                    .child(meta(hint, t.text3).truncate())
+                    .into_any_element()
+            }
+            None => div()
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap(dp(10.))
                 .h(dp(GUESS_ROW))
                 .px(dp(10.))
-                .rounded(dp(8.))
-                .cursor_pointer()
-                .when(lit, |d| {
-                    d.bg(t.selected).child(crate::ui::focus_edge(t, 8.))
-                })
-                .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
-                    if *hovered && (crate::ui::set_keyboard_focus(false) || this.sel != Some(0)) {
-                        this.sel = Some(0);
-                        cx.notify();
-                    }
-                }))
-                .on_click(
-                    cx.listener(move |this, _, window, cx| this.pick(picked.clone(), window, cx)),
-                )
-                .child(icon("sparkles", 16., t.violet))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(dp(0.))
-                        .flex()
-                        .flex_col()
-                        .child(
-                            div()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(t.text)
-                                .truncate()
-                                .child(guess.choice.label.clone()),
-                        )
-                        .child(meta(guess.subtitle.clone(), t.accent_text)),
-                )
-                .when(lit, |d| d.child(kbd(t, "↵")))
-        });
-        let hint_row = (!self.query_empty && self.guess.is_none()).then(|| {
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .h(dp(HINT_ROW))
-                .px(dp(10.))
-                .child(meta(t!("snooze-menu-type-hint"), t.text3))
-        });
+                .child(meta(hint, t.text3).line_clamp(2))
+                .into_any_element(),
+        };
         let times = self.choices.iter().enumerate().map(|(i, c)| {
             let index = offset + i;
             let picked = c.clone();
@@ -1001,8 +1003,8 @@ impl SnoozeMenu {
                     .child(meta(self.purpose.title(), t.text3)),
             )
             .child(query_box)
-            .when_some(guess_row, |d, row| d.child(row).child(divider()))
-            .when_some(hint_row, |d, row| d.child(row).child(divider()))
+            .child(slot)
+            .child(divider())
             .children(times)
             .child(divider())
             .child(
@@ -1437,26 +1439,6 @@ impl Render for SnoozeMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
-        if self.mode == Mode::List {
-            let mut height = self.mode.height_with_top(
-                self.choices.len(),
-                self.purpose.has_switch(),
-                self.list_top(),
-            );
-            if let Some(screen) =
-                crate::popup::display_of(window, cx).and_then(|id| cx.find_display(id))
-            {
-                let room = crate::ui::from_screen(screen.bounds().size.height) - 16.;
-                height = height.min(room - 2. * MENU_MARGIN).max(0.);
-            }
-            let size = gpui::size(
-                to_screen(WIDTH + 2. * MENU_MARGIN),
-                to_screen(height + 2. * MENU_MARGIN),
-            );
-            if window.bounds().size != size {
-                window.resize(size);
-            }
-        }
         let t = Theme::of(self.dark);
         let body = match self.mode {
             Mode::List => self.list(&t, window, cx),
@@ -1473,17 +1455,25 @@ impl Render for SnoozeMenu {
             })
             .aria_label(self.purpose.title())
             .track_focus(&self.focus)
-            // → opens Pick a date when the smart time input is empty and Pick a date is lit.
+            // While nothing is typed in the field, Space does what a click on the lit row
+            // does (picks it, flips the switch), as before the field, instead of typing.
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 let k = &event.keystroke;
+                let plain = !k.modifiers.shift
+                    && !k.modifiers.platform
+                    && !k.modifiers.control
+                    && !k.modifiers.alt;
+                if this.mode == Mode::List && this.query_empty && plain && k.key == "space" {
+                    this.list_enter(window, cx);
+                    cx.stop_propagation();
+                }
+            }))
+            // → opens Pick a date when it is lit and nothing is typed: taken before the
+            // field's own → (a key binding, so it comes before the key-down listeners).
+            .capture_action(cx.listener(|this, _: &crate::input::Right, window, cx| {
                 if this.mode == Mode::List
                     && this.query_empty
                     && this.sel == Some(this.pick_date_index())
-                    && k.key == "right"
-                    && !k.modifiers.shift
-                    && !k.modifiers.platform
-                    && !k.modifiers.control
-                    && !k.modifiers.alt
                 {
                     this.list_enter(window, cx);
                     cx.stop_propagation();
@@ -1492,10 +1482,16 @@ impl Render for SnoozeMenu {
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 this.key(event, window, cx)
             }))
-            // A click: the pointer is in charge again, and the keyboard's ring goes.
+            // A click: the pointer is in charge again, and the keyboard's ring goes. In the
+            // list, the keyboard stays in the field (where typing goes) instead of going to
+            // the menu, which takes it on a click as it tracks focus.
             .on_mouse_down(
                 gpui::MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
+                cx.listener(|this, _, window, cx| {
+                    if this.mode == Mode::List {
+                        window.focus(&this.query.focus_handle(cx), cx);
+                        window.prevent_default();
+                    }
                     if this.ring {
                         this.ring = false;
                         cx.notify();
@@ -1809,9 +1805,10 @@ impl Nimbra {
                 let focus = cx.focus_handle();
                 let t = Theme::of(dark);
                 let query = cx.new(|cx| {
+                    let examples = parse::examples(true, Local::now());
                     let mut input = crate::input::TextInput::new(
                         cx,
-                        &t!("snooze-menu-type-placeholder"),
+                        &t!("snooze-menu-type-placeholder", examples = examples),
                         t.faint,
                         t.violet,
                     );
@@ -2121,8 +2118,10 @@ mod tests {
             assert_eq!(state(menu, cx).0, Some(expected));
         }
 
-        // Unhandled keys keep propagating.
-        assert!(!dispatch(menu, cx, "x"));
+        // Keys neither the menu nor its field takes keep propagating, and type nothing.
+        assert!(!dispatch(menu, cx, "f5"));
+        let typed = menu.read_with(cx, |m, cx| m.query.read(cx).text()).unwrap();
+        assert_eq!(typed, "");
 
         // → on Pick a date opens the calendar, and Esc goes back to the list instead of
         // dismissing the menu.
@@ -2146,5 +2145,144 @@ mod tests {
         let (sel, _, mode) = state(back, cx);
         assert!(matches!(mode, Mode::List));
         assert_eq!(sel, Some(pick_date));
+    }
+
+    /// `test` on the Snooze menu, opened with H on the top thread.
+    fn with_menu(test: impl FnOnce(&mut gpui::VisualTestContext, gpui::WindowHandle<SnoozeMenu>)) {
+        let fake = crate::app::app_tests::inbox();
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = crate::app::app_tests::signed_in(&mut app, fake);
+        crate::app::app_tests::open_the_top(cx);
+        cx.simulate_keystrokes("h");
+        let menu = nimbra
+            .read_with(cx, |nimbra, _| nimbra.snooze_window)
+            .expect("the snooze menu opens");
+        test(cx, menu)
+    }
+
+    #[test]
+    fn typing_space_with_nothing_typed_flips_the_lit_switch_and_types_nothing() {
+        with_menu(|cx, menu| {
+            // ↑ from the first time: round to the last row, the switch.
+            cx.cx.simulate_keystrokes(menu.into(), "up");
+            cx.run_until_parked();
+            let read = |cx: &mut gpui::VisualTestContext| {
+                menu.read_with(cx, |m, cx| (m.sel, m.alert, m.query.read(cx).text()))
+                    .unwrap()
+            };
+            let (sel, alert, _) = read(cx);
+            let switch = menu.read_with(cx, |m, _| m.rows() - 1).unwrap();
+            assert_eq!((sel, alert), (Some(switch), false));
+
+            cx.cx.simulate_keystrokes(menu.into(), "space");
+            cx.run_until_parked();
+            assert_eq!(read(cx), (Some(switch), true, String::new()));
+            cx.cx.simulate_keystrokes(menu.into(), "space");
+            cx.run_until_parked();
+            assert_eq!(read(cx), (Some(switch), false, String::new()));
+
+            // Once something is typed, Space is a space in it.
+            cx.cx.simulate_keystrokes(menu.into(), "7 space d");
+            cx.run_until_parked();
+            let (sel, alert, text) = read(cx);
+            assert_eq!((sel, alert, text.as_str()), (Some(0), false, "7 d"));
+            assert!(menu.read_with(cx, |m, _| m.guess.is_some()).unwrap());
+        })
+    }
+
+    #[test]
+    fn typing_never_changes_the_menus_size() {
+        with_menu(|cx, menu| {
+            let size = |cx: &mut gpui::VisualTestContext| {
+                cx.cx
+                    .update_window(menu.into(), |_, window, _| window.bounds().size)
+                    .unwrap()
+            };
+            let opened = size(cx);
+            let (rows, switch) = menu
+                .read_with(cx, |m, _| (m.choices.len(), m.purpose.has_switch()))
+                .unwrap();
+            let height = Mode::List.height(rows, switch) + 2. * MENU_MARGIN;
+            assert!(
+                (crate::ui::from_screen(opened.height) - height).abs() < 0.5,
+                "{opened:?} for {height}"
+            );
+            // A guess, text that is not a time, and empty again.
+            for keys in ["7 d", "backspace backspace z", "backspace"] {
+                cx.cx.simulate_keystrokes(menu.into(), keys);
+                cx.run_until_parked();
+                assert_eq!(size(cx), opened, "after {keys}");
+            }
+        })
+    }
+
+    #[test]
+    fn typing_after_a_click_on_the_list_goes_to_the_field() {
+        with_menu(|cx, menu| {
+            // A click on the menu's title, not on the field: the menu takes the keyboard
+            // (it tracks focus), and gives it back to the field.
+            let at = gpui::point(px(MENU_MARGIN + 40.), px(MENU_MARGIN + 6. + HEADER / 2.));
+            cx.cx
+                .update_window(menu.into(), |_, window, cx| {
+                    window.dispatch_event(
+                        gpui::PlatformInput::MouseDown(gpui::MouseDownEvent {
+                            button: gpui::MouseButton::Left,
+                            position: at,
+                            modifiers: gpui::Modifiers::default(),
+                            click_count: 1,
+                            first_mouse: false,
+                        }),
+                        cx,
+                    );
+                    window.dispatch_event(
+                        gpui::PlatformInput::MouseUp(gpui::MouseUpEvent {
+                            button: gpui::MouseButton::Left,
+                            position: at,
+                            modifiers: gpui::Modifiers::default(),
+                            click_count: 1,
+                        }),
+                        cx,
+                    );
+                })
+                .unwrap();
+            cx.run_until_parked();
+            cx.cx.simulate_keystrokes(menu.into(), "7 d");
+            cx.run_until_parked();
+            let (focused, text) = menu
+                .update(&mut cx.cx, |m, window, cx| {
+                    let field = m.query.focus_handle(cx);
+                    (field.is_focused(window), m.query.read(cx).text())
+                })
+                .unwrap();
+            assert!(focused);
+            assert_eq!(text, "7d");
+        })
+    }
+
+    #[test]
+    fn typing_enter_on_a_guess_gone_by_picks_nothing_and_reads_it_again() {
+        with_menu(|cx, menu| {
+            cx.cx.simulate_keystrokes(menu.into(), "7 d");
+            cx.run_until_parked();
+            // As if the menu had stayed open past the time shown.
+            let gone = chrono::Utc::now().timestamp_millis() - 1_000;
+            menu.update(&mut cx.cx, |m, _, _| {
+                m.guess.as_mut().expect("7d is a time").choice.until_ms = gone;
+            })
+            .unwrap();
+            cx.cx.simulate_keystrokes(menu.into(), "enter");
+            cx.run_until_parked();
+            let (open, fresh) = menu
+                .read_with(cx, |m, _| {
+                    (m.sel, m.guess.as_ref().map(|g| g.choice.until_ms))
+                })
+                .expect("the menu stays open");
+            assert_eq!(open, Some(0));
+            assert!(fresh.is_some_and(|at| at > gone), "{fresh:?}");
+            // Enter again takes it as it reads now.
+            cx.cx.simulate_keystrokes(menu.into(), "enter");
+            cx.run_until_parked();
+            assert!(menu.read_with(cx, |_, _| ()).is_err(), "picked and closed");
+        })
     }
 }

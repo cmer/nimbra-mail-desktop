@@ -70,6 +70,67 @@ snooze-menu-quick-times = Snabbval
 snooze-menu-time = Tid
 snooze-menu-time-placeholder = Valfri tid, t.ex. 16:45
 snooze-menu-not-a-time = Ingen giltig tid
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = Skriv en tid, t.ex. { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = Skriv en tid
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = Prova { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = Nästa vecka, { $day }
+snooze-guess-next-weekend = Nästa helg
+snooze-guess-next-month = Nästa månad
+snooze-guess-next-year = Nästa år
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = I morgon { $time }
+snooze-guess-tonight = Sent i kväll
+snooze-guess-this-evening = I kväll
+snooze-guess-this-afternoon = I eftermiddag
+snooze-guess-end-of-day = Slutet av dagen
+snooze-guess-end-of-week = Slutet av veckan
+snooze-guess-end-of-month = Slutet av månaden
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+        [one] Om { $n } minut
+       *[other] Om { $n } minuter
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+        [one] Om { $n } timme
+       *[other] Om { $n } timmar
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = Om { $h } tim { $m } min
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+        [one] Om { $n } dag
+       *[other] Om { $n } dagar
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+        [one] Om { $n } vecka
+       *[other] Om { $n } veckor
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+        [one] Om { $n } månad
+       *[other] Om { $n } månader
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+        [one] Om { $n } år
+       *[other] Om { $n } år
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = M
 snooze-menu-tuesday = T

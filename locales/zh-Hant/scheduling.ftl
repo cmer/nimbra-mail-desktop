@@ -69,6 +69,61 @@ snooze-menu-quick-times = 快速時間
 snooze-menu-time = 時間
 snooze-menu-time-placeholder = 任何時間，例如 16:45
 snooze-menu-not-a-time = 不是有效的時間
+# The field at the top of the Snooze, Send later and Change time menus, to type a time in.
+# { $examples } is filled in by the app with forms that can be typed (like 7d, 16:30):
+# keep it as is.
+snooze-menu-type-placeholder = 輸入時間，例如 { $examples }
+# What a screen reader calls that field.
+snooze-menu-type-label = 輸入時間
+# Under the field while it is empty, or what is typed is not a time. { $examples } is
+# filled in by the app (like 7d, 2w, 1h, 30min, 16:30, 2027-01-15): keep it as is.
+snooze-menu-type-hint = 試試 { $examples }
+# What the typed time was understood as, shown above the quick times.
+# { $day } is a weekday's full name, like "Monday".
+snooze-guess-next-day = 下週{ $day }
+snooze-guess-next-weekend = 下個週末
+snooze-guess-next-month = 下個月
+snooze-guess-next-year = 明年
+# { $time } is a time of day, like "4:45 PM".
+snooze-guess-tomorrow-at = 明天 { $time }
+snooze-guess-tonight = 今晚
+snooze-guess-this-evening = 今天傍晚
+snooze-guess-this-afternoon = 今天下午
+snooze-guess-end-of-day = 今天結束前
+snooze-guess-end-of-week = 本週結束前
+snooze-guess-end-of-month = 本月結束前
+# { $n } is a number of minutes.
+snooze-guess-in-minutes =
+    { $n ->
+       *[other] { $n } 分鐘後
+    }
+# { $n } is a number of hours.
+snooze-guess-in-hours =
+    { $n ->
+       *[other] { $n } 小時後
+    }
+# { $h } is a number of hours and { $m } a number of minutes, short: "In 1h 30min".
+snooze-guess-in-hours-minutes = { $h } 小時 { $m } 分鐘後
+# { $n } is a number of days.
+snooze-guess-in-days =
+    { $n ->
+       *[other] { $n } 天後
+    }
+# { $n } is a number of weeks.
+snooze-guess-in-weeks =
+    { $n ->
+       *[other] { $n } 週後
+    }
+# { $n } is a number of months.
+snooze-guess-in-months =
+    { $n ->
+       *[other] { $n } 個月後
+    }
+# { $n } is a number of years.
+snooze-guess-in-years =
+    { $n ->
+       *[other] { $n } 年後
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = 一
 snooze-menu-tuesday = 二
