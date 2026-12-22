@@ -23,6 +23,7 @@ pub mod prompt;
 pub mod providers;
 pub mod settings;
 pub mod stream;
+pub mod voice;
 
 use std::time::Instant;
 
@@ -36,6 +37,8 @@ use settings::Settings;
 /// What a running request reports, in order: text as it arrives, then one ending.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Update {
+    /// It is written like the user's own emails, this many of them shown to the model.
+    Voice(usize),
     Text(String),
     Done,
     /// The answer reached the limit (Settings › AI) and stopped there: the text so far is
@@ -69,12 +72,44 @@ impl Drop for StopOnDrop {
 
 /// Starts `action` on its own thread with the provider `settings` choose.
 pub fn start(action: Action, job: Job, settings: Settings) -> Running {
-    let cancel = Cancel::new();
+    start_like(action, job, None, settings)
+}
+
+/// `start`, written like the user's own emails when `source` has enough of them
+/// (`voice.rs`), which are read on that thread too.
+pub fn start_like(
+    action: Action,
+    job: Job,
+    source: Option<voice::Source>,
+    settings: Settings,
+) -> Running {
+    start_with(action, job, source, settings, Cancel::new())
+}
+
+/// `start_like`, stopped by `cancel`.
+fn start_with(
+    action: Action,
+    mut job: Job,
+    source: Option<voice::Source>,
+    settings: Settings,
+    cancel: Cancel,
+) -> Running {
     let (tx, rx) = mpsc::unbounded();
     let stop = cancel.clone();
     let spawned = std::thread::Builder::new()
         .name("nimbra-ai".into())
         .spawn(move || {
+            if let Some(source) = source {
+                job.voice = source.read(&job.own_words(&action), job.answered());
+                // Stopped while the emails were read: nothing goes to the provider.
+                if stop.is_cancelled() {
+                    let _ = tx.unbounded_send(Update::Failed(AiError::Cancelled));
+                    return;
+                }
+                if let Some(voice) = &job.voice {
+                    let _ = tx.unbounded_send(Update::Voice(voice.count()));
+                }
+            }
             let started = Instant::now();
             let outcome = settings.model().and_then(|model| {
                 let request = prompt::request(&action, &job, settings.answer_limit());
@@ -141,6 +176,24 @@ mod tests {
         let first = futures::executor::block_on(running.updates.next());
         assert_eq!(first, Some(Update::Failed(AiError::NotSetUp)));
     }
+
+    #[test]
+    fn stopped_while_the_users_emails_are_read_sends_nothing() {
+        let cancel = Cancel::new();
+        cancel.cancel();
+        let source = voice::Source::default();
+        let mut running = start_with(
+            Action::Improve,
+            Job::default(),
+            Some(source),
+            Settings::default(),
+            cancel,
+        );
+        let updates: Vec<Update> =
+            futures::executor::block_on(async { running.updates.by_ref().collect().await });
+        // Not NotSetUp: it ended before asking for the model.
+        assert_eq!(updates, [Update::Failed(AiError::Cancelled)]);
+    }
 }
 
 /// Against the real Claude Code CLI, signed in: `cargo test --bin nimbra ai::live -- --ignored --nocapture`.
@@ -166,6 +219,7 @@ mod live {
         futures::executor::block_on(async {
             while let Some(update) = running.updates.next().await {
                 match update {
+                    Update::Voice(_) => {}
                     Update::Text(t) => text.push_str(&t),
                     Update::Done | Update::Cut => return Ok(prompt::tidy(&text)),
                     Update::Failed(e) => return Err(e),
@@ -187,6 +241,149 @@ mod live {
         println!("{got}");
         assert!(got.contains("definitely"));
         assert!(got.to_lowercase().contains("there"));
+    }
+
+    /// Theo's emails, and what is asked: `NIMBRA_VOICE_MODEL=sonnet` for another model.
+    #[test]
+    #[ignore = "needs a signed-in Claude Code"]
+    fn writes_like_the_user_with_claude_code() {
+        let sent = [
+            (
+                "lea@example.com",
+                "salut Léa,\n\nyes j'ai vu passer, je regarde ça demain matin\n\nThéo",
+            ),
+            (
+                "lea@example.com",
+                "hello,\n\nc'est en prod ! dis moi si tu vois un truc bizarre côté paiement\n\nThéo",
+            ),
+            (
+                "lea@example.com",
+                "salut Léa,\n\nnon pas cette semaine, trop de trucs sur le feu. lundi ça te va ?\n\nThéo",
+            ),
+            (
+                "perrin@example.com",
+                "Bonjour Mme Perrin,\n\nMerci pour le devis, c'est ok pour nous. Vous pouvez envoyer la facture.\n\nBonne journée,\nThéo Marchand",
+            ),
+            (
+                "karim@example.com",
+                "salut Karim\n\nje te renvoie le lien de la maquette, la page tarifs a changé. le reste bouge pas\n\nThéo",
+            ),
+            (
+                "shop@example.com",
+                "Bonjour,\n\nJe n'ai toujours pas reçu ma commande du 3 octobre. Vous avez un numéro de suivi ?\n\nMerci,\nThéo Marchand",
+            ),
+        ];
+        let rows: Vec<nimbra_core::listing::Row> = sent
+            .iter()
+            .enumerate()
+            .map(|(i, (to, text))| nimbra_core::listing::Row {
+                header: nimbra_core::listing::Header {
+                    message_id: format!("<{i}@example.com>"),
+                    from: nimbra_core::mail::Person {
+                        name: "Théo".into(),
+                        address: "theo@example.com".into(),
+                    },
+                    to: vec![nimbra_core::mail::Person {
+                        name: String::new(),
+                        address: to.to_string(),
+                    }],
+                    date_ms: 1_000 - i as i64,
+                    own_copy: true,
+                    ..Default::default()
+                },
+                body: nimbra_core::rich::from_text(
+                    text.split("\n\n").map(str::to_string).collect(),
+                )
+                .into(),
+                ..Default::default()
+            })
+            .collect();
+        let write = |to: &str, action: Action, thread: Option<Thread>, like_them: bool| {
+            let job = Job {
+                thread,
+                me: "Théo Marchand".into(),
+                budget: 10_000,
+                ..Default::default()
+            };
+            let source = like_them.then(|| voice::Source {
+                rows: rows.clone(),
+                own: vec!["theo@example.com".into()],
+                to: vec![to.to_string()],
+                ..Default::default()
+            });
+            let mut settings = claude();
+            if let Ok(model) = std::env::var("NIMBRA_VOICE_MODEL") {
+                settings.claude_model = model;
+            }
+            let mut running = start_like(action, job, source, settings);
+            let mut text = String::new();
+            futures::executor::block_on(async {
+                while let Some(update) = running.updates.next().await {
+                    match update {
+                        Update::Text(t) => text.push_str(&t),
+                        Update::Failed(e) => panic!("{e:?}"),
+                        _ => {}
+                    }
+                }
+            });
+            prompt::tidy(&text)
+        };
+        let demo = Thread {
+            subject: "Démo client jeudi".into(),
+            messages: vec![Message {
+                from: "Léa Fontaine".into(),
+                date_ms: 1_765_000_000_000,
+                text: "Salut Théo,\n\nLe client demande si on peut avancer la démo à mercredi au lieu de jeudi. Tu penses que l'export sera prêt ? Et est-ce que tu peux être là pour la présenter avec moi ?\n\nLéa".into(),
+            }],
+        };
+        let reply = Action::Reply {
+            intent: "export pas prêt mercredi, garder jeudi, oui je serai là".into(),
+        };
+        let lease = Action::Write {
+            instruction:
+                "demander à l'agence si on peut résilier le bail du bureau fin mars et quel préavis"
+                    .into(),
+        };
+        let answers: Vec<(&str, String)> = std::thread::scope(|scope| {
+            let asked = [
+                (
+                    "reply, today",
+                    "lea@example.com",
+                    &reply,
+                    Some(&demo),
+                    false,
+                ),
+                (
+                    "reply, like Théo",
+                    "lea@example.com",
+                    &reply,
+                    Some(&demo),
+                    true,
+                ),
+                ("new, today", "agence@example.com", &lease, None, false),
+                ("new, like Théo", "agence@example.com", &lease, None, true),
+            ]
+            .map(|(name, to, action, thread, like_them)| {
+                let write = &write;
+                (
+                    name,
+                    scope.spawn(move || write(to, action.clone(), thread.cloned(), like_them)),
+                )
+            });
+            asked
+                .map(|(name, answer)| (name, answer.join().expect("an answer")))
+                .into()
+        });
+        for (name, answer) in &answers {
+            println!("=== {name}\n{answer}\n");
+        }
+        assert!(answers[1].1.starts_with("salut Léa"));
+        for (name, answer) in [&answers[1], &answers[3]] {
+            let answer = answer.to_lowercase();
+            for phrase in ["je me permets", "par avance", "cordialement", "n'hésite"] {
+                assert!(!answer.contains(phrase), "{name}: {phrase}");
+            }
+        }
     }
 
     #[test]

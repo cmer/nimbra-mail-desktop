@@ -29,6 +29,10 @@ settings-ai-provider-label = Fornecedor
 settings-ai-stays-local = Fica neste { -device }: o seu e-mail não é enviado para lado nenhum.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Envia o e-mail sobre o qual pergunta para { $provider }, segundo os respetivos termos.
+settings-ai-voice = Escrever como eu
+settings-ai-voice-detail-local = Mostra ao modelo até 10 e-mails que enviou, para que os textos dele pareçam seus. Ficam neste { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Mostra ao modelo até 10 e-mails que enviou, para que os textos dele pareçam seus. São enviados para { $provider } com o seu pedido.
 settings-ai-address = Endereço
 settings-ai-address-local-detail = Onde o Ollama, o LM Studio, o llama.cpp ou o Jan escuta neste { -device }.
 settings-ai-address-detail = O endereço compatível com OpenAI do serviço, a começar por https://.
@@ -84,6 +88,11 @@ ai-card-summary = Resumo
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Tradução · { $language }
 ai-card-thinking = A pensar…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] como { $count } dos seus e-mails
+   *[other] como { $count } dos seus e-mails
+}
 ai-card-copy = Copiar
 ai-card-again = Tentar novamente
 ai-card-close = Fechar
@@ -130,6 +139,8 @@ ai-chip-decline = Recusar com delicadeza
 ai-chip-more-time = Pedir mais tempo
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Isto envia o que escreveu, e a conversa a que responde, para { $provider }, segundo os respetivos termos. Esta pergunta só é feita uma vez.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Isto envia o que escreveu, a conversa a que responde e até 10 e-mails que já enviou, como exemplos de como escreve, para { $provider }, segundo os respetivos termos. Esta pergunta só é feita uma vez.
 ai-review-nothing = Escreva algo primeiro, ou selecione o texto a alterar.
 ai-review-replace = Substituir
 ai-review-insert = Inserir

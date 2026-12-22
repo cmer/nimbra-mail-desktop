@@ -29,6 +29,10 @@ settings-ai-provider-label = Anbieter
 settings-ai-stays-local = Bleibt auf diesem { -device }: Deine E-Mails werden nirgendwohin gesendet.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Sendet die E-Mails, zu denen du fragst, an { $provider }, zu dessen Bedingungen.
+settings-ai-voice = Schreiben wie ich
+settings-ai-voice-detail-local = Zeigt dem Modell bis zu 10 E-Mails, die du gesendet hast, damit seine Texte nach dir klingen. Sie bleiben auf diesem { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Zeigt dem Modell bis zu 10 E-Mails, die du gesendet hast, damit seine Texte nach dir klingen. Sie werden mit deiner Anfrage an { $provider } gesendet.
 settings-ai-address = Adresse
 settings-ai-address-local-detail = Wo Ollama, LM Studio, llama.cpp oder Jan auf diesem { -device } erreichbar ist.
 settings-ai-address-detail = Die OpenAI-kompatible Adresse des Dienstes, beginnend mit https://.
@@ -84,6 +88,11 @@ ai-card-summary = Zusammenfassung
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Übersetzung · { $language }
 ai-card-thinking = Denkt nach…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] wie { $count } deiner E-Mails
+   *[other] wie { $count } deiner E-Mails
+}
 ai-card-copy = Kopieren
 ai-card-again = Erneut versuchen
 ai-card-close = Schließen
@@ -130,6 +139,8 @@ ai-chip-decline = Höflich absagen
 ai-chip-more-time = Um mehr Zeit bitten
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Dadurch wird, was du geschrieben hast, und die Konversation, auf die du antwortest, an { $provider } gesendet, zu dessen Bedingungen. Du wirst nur einmal gefragt.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Dadurch werden dein Text, die Konversation, auf die du antwortest, und bis zu 10 früher gesendete E-Mails als Beispiele dafür, wie du schreibst, an { $provider } gesendet, zu dessen Bedingungen. Du wirst nur einmal gefragt.
 ai-review-nothing = Schreib zuerst etwas oder wähle den Text aus, der geändert werden soll.
 ai-review-replace = Ersetzen
 ai-review-insert = Einfügen

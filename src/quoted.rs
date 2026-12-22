@@ -187,6 +187,25 @@ fn is_rule(text: &str) -> bool {
     text.chars().count() >= 8 && text.chars().all(|c| c == '_' || c == '-')
 }
 
+/// Whether a message's own text (outside its quotes) carries another message: a forwarded
+/// one ("---------- Forwarded message ---------"), an "Original Message" line, or an earlier
+/// message's header block ("From:", "Sent:", "To:"). What follows is someone else's words.
+pub(crate) fn carries_another_message(blocks: &[Block]) -> bool {
+    let lines: Vec<Line> = blocks
+        .iter()
+        .filter(|block| block.quote == 0)
+        .flat_map(|block| block.text.split('\n'))
+        .map(|text| Line {
+            text: text.trim().to_string(),
+            ..Line::default()
+        })
+        .collect();
+    (0..lines.len()).any(|i| {
+        let text = &lines[i].text;
+        is_forward_marker(text) || is_original_marker(text) || is_header(&lines, i)
+    })
+}
+
 // ------------------------------------------------------------------ the app's reader
 
 /// The index of the first block of a message's trailing history (see the module).

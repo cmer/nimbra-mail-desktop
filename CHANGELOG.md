@@ -9,6 +9,7 @@
 - **Drafts in a conversation say so.** A reply that was only saved in Drafts, by an assistant or another mail app, looked just like a sent message in its conversation. It now has a Draft chip, folded and open, and a screen reader calls it a draft. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **The list says when a conversation ends in a draft.** When the latest message of a conversation is a reply only saved in Drafts, its row now says Draft instead of looking sent, in the Inbox and in Sent alike. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Select part of an AI answer or a sender's name.** The AI card's translation or summary, and each message's sender name, can now be selected and copied like the rest of the message: drag, double- or triple-click, Shift-click, right-click Copy or ⌘C, even in one drag from the card into the email. A click on an earlier message's sender name still folds it. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Write like me.** Turn it on in Settings › AI, and writing help's Write, Reply, Improve, Expand and Ask sound like you instead of a model: Nimbra shows it up to 10 emails you sent from that account, so it picks up how you greet, sign off and get to the point. Only your own sent mail is read, from what is already on your computer and only when you ask. Addresses, subjects, quoted history, signatures and links are left out, and forwards, drafts, deleted mail, spam and encrypted mail are never used. Off by default. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ### Changed
 - **Copy buttons show that they copied.** The AI card's Copy, and the Copy buttons in Settings › Assistants and Diagnostics, now turn into a check for a moment, and a screen reader says Copied. Thanks, [kwinchester531](https://github.com/kwinchester531).
@@ -32,6 +33,7 @@
 - **Pick a date opens its calendar on Windows.** Snooze's Pick a date closed the menu and showed nothing, and Send later's and Change time's calendars could do the same. The calendar now opens. Thanks, [kua8](https://github.com/kua8).
 - **Mono shows the colour you gave a label.** In Mono, and with one-colour sidebar icons, every label and folder stayed grey even after you picked a colour for it or Gmail had one. Labels with a colour now show it; the others stay plain. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Long lists of names fit a narrow reading pane.** With several long names in a conversation, the line under its subject ran past the pane's edge and pushed the time out of its column. The names now shorten with "…" and the time stays in place. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Undo takes back picture sizes, alt text and text sizes.** In the composer, Undo skipped a picture's new size, its alt text, a text size or the Default colour, or took back the wrong step. Each now undoes and redoes in one step, in order with your typing. Thanks, [kwinchester531](https://github.com/kwinchester531).
 
 ## [0.1.82] - 2026-12-22
 

@@ -20,7 +20,7 @@ use crate::ai::{
     context::{Message as ThreadMessage, Thread},
     model::AiError,
     prompt::{self, Job},
-    settings as ai_settings,
+    settings as ai_settings, voice,
 };
 use crate::i18n::Language;
 
@@ -245,6 +245,8 @@ pub(super) struct ReviewCard {
     cut: bool,
     /// Where it runs: "On this computer · qwen3.5:9b".
     source: String,
+    /// How many of the user's own emails it was shown, to write like them (`ai::voice`).
+    voice: usize,
     run: u64,
     /// The field for the user's words, and its subscription.
     field: Option<(Entity<crate::input::TextInput>, gpui::Subscription)>,
@@ -437,6 +439,7 @@ impl Nimbra {
             state,
             cut: false,
             source: super::ai_ui::source(&settings),
+            voice: 0,
             run: 0,
             field,
             focus,
@@ -463,7 +466,7 @@ impl Nimbra {
             Target::Selection => composer.ai.pinned.clone(),
             Target::Body => composer.typed(cx),
         };
-        let notice = settings.needs_notice();
+        let notice = settings.needs_notice_for(&action);
         self.show_review_card(
             Some(action),
             if notice {
@@ -528,6 +531,32 @@ impl Nimbra {
         })
     }
 
+    /// Where the user's own emails are, for an answer written like them: those sent from the
+    /// message's account. `None` while that is off (Settings › AI).
+    fn voice_source(&self, settings: &ai_settings::Settings, cx: &App) -> Option<voice::Source> {
+        if !settings.voice {
+            return None;
+        }
+        let composer = self.compose.as_ref()?;
+        let account = self.compose_from().unwrap_or_default();
+        let to = mail::addresses(&composer.recipients(Field::To, cx)).unwrap_or_default();
+        Some(voice::Source {
+            db: self.db_of(&account),
+            rows: if self.is_demo() {
+                crate::data::sample_sent(&self.account)
+            } else {
+                Vec::new()
+            },
+            own: self.own_addresses(&account),
+            to,
+            signatures: self
+                .settings
+                .signatures_of(&account)
+                .map(|signature| signature.html.clone())
+                .collect(),
+        })
+    }
+
     /// Sends the card's request.
     fn run_review(&mut self, cx: &mut Context<Self>) {
         let settings = ai_settings::load();
@@ -542,6 +571,7 @@ impl Nimbra {
                     .map(|a| a.name.clone())
             })
             .unwrap_or_default();
+        let voice = self.voice_source(&settings, cx);
         let Some(composer) = self.compose.as_mut() else {
             return;
         };
@@ -553,6 +583,14 @@ impl Nimbra {
         let Some(action) = card.action.clone() else {
             return;
         };
+        // Try again after Settings changed (Write like me turned on, another provider): its
+        // notice first.
+        if settings.needs_notice_for(&action) {
+            card.state = ReviewState::Notice;
+            card.text.clear();
+            cx.notify();
+            return;
+        }
         if card.input.trim().is_empty() && action.needs() == Needs::Text {
             card.state = ReviewState::Empty;
             card.text.clear();
@@ -571,13 +609,16 @@ impl Nimbra {
             text: card.input.clone(),
             me,
             budget: settings.budget(),
+            voice: None,
         };
+        let voice = voice.filter(|_| action.writes_as_the_user());
         let source = super::ai_ui::source(&settings);
-        let mut running = ai::start(action, job, settings);
+        let mut running = ai::start_like(action, job, voice, settings);
         let run = RUNS.fetch_add(1, Ordering::Relaxed) + 1;
         card.text.clear();
         card.cut = false;
         card.source = source;
+        card.voice = 0;
         card.run = run;
         card.state = ReviewState::Running(StopOnDrop(running.cancel.clone()));
         self.pending_focus = Some(card.focus.clone());
@@ -585,7 +626,7 @@ impl Nimbra {
         cx.spawn(async move |this, cx| {
             use futures::StreamExt as _;
             while let Some(update) = running.updates.next().await {
-                let ended = !matches!(update, Update::Text(_));
+                let ended = !matches!(update, Update::Text(_) | Update::Voice(_));
                 let live = this
                     .update(cx, |this, cx| {
                         this.on_serial(serial, cx, |this, cx| {
@@ -598,6 +639,7 @@ impl Nimbra {
                                 return false;
                             };
                             match update {
+                                Update::Voice(count) => card.voice = count,
                                 Update::Text(text) => card.text.push_str(&text),
                                 Update::Done | Update::Cut => {
                                     card.text = prompt::tidy(&card.text);
@@ -620,14 +662,18 @@ impl Nimbra {
         .detach();
     }
 
-    /// The notice's Continue: the provider is remembered as agreed to, then it runs.
+    /// The notice's Continue: the provider is remembered as agreed to (with the user's own
+    /// emails, when the notice said so), then it runs.
     fn review_continue(&mut self, cx: &mut Context<Self>) {
-        let provider = ai_settings::load().provider;
-        ai_settings::change(|s| {
-            if !s.acknowledged.contains(&provider) {
-                s.acknowledged.push(provider);
-            }
-        });
+        let Some(action) = self
+            .compose
+            .as_ref()
+            .and_then(|c| c.ai.card.as_ref())
+            .and_then(|card| card.action.clone())
+        else {
+            return;
+        };
+        ai_settings::change(|s| s.accept_notice(&action));
         self.run_review(cx);
     }
 
@@ -774,7 +820,7 @@ impl Nimbra {
                     if matches!(card.state, ReviewState::Words(_) | ReviewState::Empty) {
                         SharedString::default()
                     } else {
-                        SharedString::from(card.source.clone())
+                        card_source(&card.source, card.voice)
                     },
                     t.text3,
                 )
@@ -881,10 +927,21 @@ impl Nimbra {
                 super::ai_ui::consent(
                     t,
                     "ai-review",
-                    t!(
-                        "ai-review-notice",
-                        provider = settings_window::settings_ai::where_to(&settings)
-                    ),
+                    if card
+                        .action
+                        .as_ref()
+                        .is_some_and(|action| settings.notice_says_voice(action))
+                    {
+                        t!(
+                            "ai-review-notice-voice",
+                            provider = settings_window::settings_ai::where_to(&settings)
+                        )
+                    } else {
+                        t!(
+                            "ai-review-notice",
+                            provider = settings_window::settings_ai::where_to(&settings)
+                        )
+                    },
                     vec![
                         small(
                             "ai-review-continue",
@@ -1085,6 +1142,15 @@ impl Nimbra {
                 .into_any_element(),
         )
     }
+}
+
+/// The card's line beside its title: where it runs, and how many of the user's emails it
+/// was written like.
+fn card_source(source: &str, voice: usize) -> SharedString {
+    if voice == 0 {
+        return source.to_string().into();
+    }
+    format!("{source} · {}", t!("ai-card-voice", count = voice)).into()
 }
 
 /// The reader card's frame (`reading::brief_frame`), sized for the composer.
@@ -1375,6 +1441,67 @@ mod window_tests {
         assert!(nimbra.read_with(cx, |nimbra, _| {
             nimbra.compose.as_ref().unwrap().ai.card.is_none()
         }));
+    }
+
+    #[test]
+    fn written_like_the_users_emails_only_when_that_is_on() {
+        let server = Loopback::start(|_| Answer::Stream(vec!["yes for monday".into()]));
+        let mut app = gpui::TestAppContext::single();
+        let fake = Fake::new("me@example.com");
+        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        let _ai = LocalAi::on(&server);
+        let db = nimbra.read_with(cx, |nimbra, _| nimbra.db_of(&nimbra.account_id).unwrap());
+        voice::keep_sent(
+            &fake,
+            &db,
+            View::Sent,
+            &[
+                ("mira@example.com", "hey Mira,\n\nlooking tomorrow"),
+                ("jonah@example.com", "2pm works"),
+                ("ana@example.com", "not sold on v2"),
+            ],
+        );
+        write_new(cx, "mira@example.com", "Lunch", "");
+        let write = || Action::Write {
+            instruction: "yes, monday".into(),
+        };
+        let shown = |cx: &mut gpui::VisualTestContext| {
+            nimbra.read_with(cx, |nimbra, _| {
+                nimbra
+                    .compose
+                    .as_ref()
+                    .unwrap()
+                    .ai
+                    .card
+                    .as_ref()
+                    .unwrap()
+                    .voice
+            })
+        };
+
+        review(&nimbra, cx, write());
+        card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        assert!(!server.asked()[0].body.contains("looking tomorrow"));
+        assert_eq!(shown(cx), 0);
+
+        ai_settings::change(|s| s.voice = true);
+        review(&nimbra, cx, write());
+        let answer = card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
+        assert_eq!(answer, "yes for monday");
+        let asked = &server.asked()[1].body;
+        assert!(asked.contains("(to the person this email is for)\\nhey Mira,"));
+        assert!(asked.contains("not sold on v2"));
+        assert_eq!(shown(cx), 3);
+        // Their words go, never who they were sent to or what they were about.
+        for address in ["mira@example.com", "jonah@example.com", "ana@example.com"] {
+            assert!(!asked.contains(address), "{address}");
+        }
+        let kept = db.page(View::Sent, None, None, 10).expect("Sent").rows;
+        assert_eq!(kept.len(), 3);
+        for row in &kept {
+            assert!(row.subject.starts_with("Subject sent"));
+            assert!(!asked.contains(&row.subject), "{}", row.subject);
+        }
     }
 
     #[test]

@@ -43,6 +43,10 @@ settings-ai-stays-local = Zůstává { $os ->
     }: tvoje pošta se nikam neposílá.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Poštu, na kterou se ptáš, posílá do: { $provider }, podle jeho podmínek.
+settings-ai-voice = Psát jako já
+settings-ai-voice-detail-local = Ukáže modelu až 10 tvých odeslaných e-mailů, aby jeho texty zněly jako od tebe. Zůstávají v tomto počítači.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Ukáže modelu až 10 tvých odeslaných e-mailů, aby jeho texty zněly jako od tebe. S tvou žádostí se odešlou do: { $provider }.
 settings-ai-address = Adresa
 settings-ai-address-local-detail = Adresa, na které Ollama, LM Studio, llama.cpp nebo Jan naslouchá { $os ->
         [macos] na tomto Macu
@@ -118,6 +122,12 @@ ai-card-summary = Shrnutí
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Překlad · { $language }
 ai-card-thinking = Přemýšlím…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] podle { $count } tvého e-mailu
+    [few] podle { $count } tvých e-mailů
+   *[other] podle { $count } tvých e-mailů
+}
 ai-card-copy = Kopírovat
 ai-card-again = Zkusit znovu
 ai-card-close = Zavřít
@@ -164,6 +174,8 @@ ai-chip-decline = Zdvořile odmítnout
 ai-chip-more-time = Požádat o víc času
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Tvůj text a konverzace, na kterou odpovídáš, se odešlou do: { $provider }, podle jeho podmínek. Zeptáme se jen jednou.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Tvůj text, konverzace, na kterou odpovídáš, a až 10 dříve odeslaných e-mailů jako ukázka toho, jak píšeš, se odešlou do: { $provider }, podle jeho podmínek. Zeptáme se jen jednou.
 ai-review-nothing = Nejdřív něco napiš, nebo vyber text, který se má změnit.
 ai-review-replace = Nahradit
 ai-review-insert = Vložit

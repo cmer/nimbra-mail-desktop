@@ -29,6 +29,10 @@ settings-ai-provider-label = 供應商
 settings-ai-stays-local = 留在這部{ -device }上：你的郵件不會傳送到任何地方。
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = 會將你詢問的郵件傳送給 { $provider }，並適用其條款。
+settings-ai-voice = 像我一樣寫
+settings-ai-voice-detail-local = 向模型展示最多 10 封你傳送過的郵件，讓它寫的內容更像你。這些郵件留在這部{ -device }上。
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = 向模型展示最多 10 封你傳送過的郵件，讓它寫的內容更像你。這些郵件會隨要求傳送給 { $provider }。
 settings-ai-address = 位址
 settings-ai-address-local-detail = Ollama、LM Studio、llama.cpp 或 Jan 在這部{ -device }上監聽的位址。
 settings-ai-address-detail = 該服務相容於 OpenAI 的位址，以 https:// 開頭。
@@ -84,6 +88,10 @@ ai-card-summary = 摘要
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = 翻譯 · { $language }
 ai-card-thinking = 正在思考…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+   *[other] 參考了你的 { $count } 封郵件
+}
 ai-card-copy = 拷貝
 ai-card-again = 再試一次
 ai-card-close = 關閉
@@ -130,6 +138,8 @@ ai-chip-decline = 婉拒
 ai-chip-more-time = 請求更多時間
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 這會將你寫的內容以及你回覆的對話傳送給 { $provider }，並適用其條款。只會詢問你一次。
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = 這會將你寫的內容、你回覆的對話，以及最多 10 封你以前傳送的郵件（作為你寫作方式的範例）傳送給 { $provider }，並適用其條款。只會詢問你一次。
 ai-review-nothing = 請先寫點內容，或選取要修改的文字。
 ai-review-replace = 取代
 ai-review-insert = 插入

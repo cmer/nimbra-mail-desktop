@@ -95,6 +95,19 @@ impl Action {
         }
     }
 
+    /// Whether the answer has sentences of its own, which should sound like the user
+    /// (`voice.rs`): not a correction, a translation, or a tone they asked for.
+    pub fn writes_as_the_user(&self) -> bool {
+        matches!(
+            self,
+            Action::Write { .. }
+                | Action::Reply { .. }
+                | Action::Improve
+                | Action::Expand
+                | Action::Ask { .. }
+        )
+    }
+
     /// Whether the answer replaces text in the draft (vs. being shown in the reader).
     pub fn edits_draft(&self) -> bool {
         !matches!(self, Action::Summarize | Action::TranslateMessage { .. })

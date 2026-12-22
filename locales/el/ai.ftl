@@ -31,6 +31,10 @@ settings-ai-provider-label = Πάροχος
 settings-ai-stays-local = Μένει σε αυτόν τον { -device }: τα μηνύματά σας δεν στέλνονται πουθενά.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = Στέλνει τα μηνύματα για τα οποία ρωτάτε στο { $provider }, με τους όρους του.
+settings-ai-voice = Γράψιμο σαν εμένα
+settings-ai-voice-detail-local = Δείχνει στο μοντέλο έως 10 μηνύματα που έχετε στείλει, ώστε τα κείμενά του να μοιάζουν δικά σας. Μένουν σε αυτόν τον { -device }.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = Δείχνει στο μοντέλο έως 10 μηνύματα που έχετε στείλει, ώστε τα κείμενά του να μοιάζουν δικά σας. Στέλνονται στο { $provider } μαζί με το αίτημά σας.
 settings-ai-address = Διεύθυνση
 settings-ai-address-local-detail = Η διεύθυνση όπου ακούει το Ollama, το LM Studio, το llama.cpp ή το Jan σε αυτόν τον { -device }.
 settings-ai-address-detail = Η διεύθυνση της υπηρεσίας, συμβατή με OpenAI, που ξεκινά με https://.
@@ -98,6 +102,11 @@ ai-card-summary = Περίληψη
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = Μετάφραση · { $language }
 ai-card-thinking = Σκέφτεται…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+    [one] με βάση { $count } μήνυμά σας
+   *[other] με βάση { $count } μηνύματά σας
+}
 ai-card-copy = Αντιγραφή
 ai-card-again = Δοκιμάστε ξανά
 ai-card-close = Κλείσιμο
@@ -144,6 +153,8 @@ ai-chip-decline = Ευγενική άρνηση
 ai-chip-more-time = Αίτημα για περισσότερο χρόνο
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ό,τι γράψατε και η συζήτηση στην οποία απαντάτε θα σταλούν στο { $provider }, με τους όρους του. Θα ερωτηθείτε μόνο μία φορά.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = Ό,τι γράψατε, η συζήτηση στην οποία απαντάτε και έως 10 μηνύματα που έχετε ήδη στείλει, ως παραδείγματα του τρόπου που γράφετε, θα σταλούν στο { $provider }, με τους όρους του. Θα ερωτηθείτε μόνο μία φορά.
 ai-review-nothing = Γράψτε πρώτα κάτι ή επιλέξτε το κείμενο που θα αλλάξει.
 ai-review-replace = Αντικατάσταση
 ai-review-insert = Εισαγωγή

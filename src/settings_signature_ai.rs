@@ -256,6 +256,7 @@ impl SettingsWindow {
             let mut cut = false;
             while let Some(update) = running.updates.next().await {
                 match update {
+                    Update::Voice(_) => {}
                     Update::Text(more) => text.push_str(&more),
                     Update::Done => {
                         ended = Ok(());

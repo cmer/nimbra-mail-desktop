@@ -828,6 +828,37 @@ fn sample_threads() -> Vec<Mail> {
     ]
 }
 
+/// Emails the sample account sent from `own` before, for writing help to write like them
+/// (`ai::voice`): not listed anywhere.
+pub fn sample_sent(own: &str) -> Vec<Row> {
+    let mira = "mira@northwind.studio";
+    let jonah = "jonah@northwind.studio";
+    [
+        (mira, "hey Mira,\n\nyep saw it, looking tomorrow morning\n\nLuan"),
+        (mira, "hey Mira,\n\nnot this week, too much on fire. monday ok?\n\nLuan"),
+        (mira, "it's live! shout if anything looks off on the pricing page\n\nLuan"),
+        (jonah, "hey Jonah\n\nnew link to the mockup, only the pricing page moved. rest is the same\n\nLuan"),
+        (jonah, "2pm works, sending the invite\n\nLuan"),
+        ("ana@example.com", "hey Ana,\n\nthanks for this. honestly not sold on v2, we lose the simple part. 10 min tomorrow?\n\nLuan"),
+        ("billing@example.com", "Hello,\n\nI still haven't received the invoice for October. Can you send it again?\n\nThanks,\nLuan Gjokaj"),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, (to, text))| Row {
+        header: Header {
+            message_id: format!("<sent-{i}@example.com>"),
+            from: person("Luan Gjokaj", own),
+            to: vec![person("", to)],
+            date_ms: 1_700_000_000_000 - i as i64 * 86_400_000,
+            own_copy: true,
+            ..Header::default()
+        },
+        body: nimbra_core::rich::from_text(text.split("\n\n").map(str::to_string).collect()).into(),
+        ..Row::default()
+    })
+    .collect()
+}
+
 /// The sample data's scheduled messages (Scheduled's rows with NIMBRA_DEMO=1): each draft,
 /// in how many days it sends and at what hour.
 /// The sample account's S/MIME certificate, so the composer shows Sign and Encrypt.

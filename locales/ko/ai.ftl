@@ -29,6 +29,10 @@ settings-ai-provider-label = 제공자
 settings-ai-stays-local = 이 { -device }에만 머무르며, 메일은 어디에도 전송되지 않습니다.
 # { $provider }: a company ("Anthropic") or a service's address.
 settings-ai-sends-to = 질문한 메일을 { $provider }의 약관에 따라 해당 제공자에게 전송합니다.
+settings-ai-voice = 나처럼 쓰기
+settings-ai-voice-detail-local = 보낸 메일을 최대 10통까지 모델에 보여 주어 내가 쓴 것 같은 글을 쓰게 합니다. 메일은 이 { -device }에만 머무릅니다.
+# { $provider }: a company ("Anthropic") or a service's address.
+settings-ai-voice-detail = 보낸 메일을 최대 10통까지 모델에 보여 주어 내가 쓴 것 같은 글을 쓰게 합니다. 메일은 요청과 함께 { $provider }에 전송됩니다.
 settings-ai-address = 주소
 settings-ai-address-local-detail = 이 { -device }에서 Ollama, LM Studio, llama.cpp 또는 Jan이 수신 대기하는 주소입니다.
 settings-ai-address-detail = https://로 시작하는 서비스의 OpenAI 호환 주소입니다.
@@ -84,6 +88,10 @@ ai-card-summary = 요약
 # { $language }: the language's own name, "Deutsch".
 ai-card-translation = 번역 · { $language }
 ai-card-thinking = 생각 중…
+# After the model's name, on an answer written like the user's own emails ("Haiku · like 8 of your emails").
+ai-card-voice = { $count ->
+   *[other] 내 메일 { $count }통 참고
+}
 ai-card-copy = 복사
 ai-card-again = 다시 시도
 ai-card-close = 닫기
@@ -130,6 +138,8 @@ ai-chip-decline = 정중히 거절
 ai-chip-more-time = 시간 더 요청
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 작성한 내용과 답장하는 대화를 { $provider }의 약관에 따라 해당 제공자에게 전송합니다. 이 질문은 한 번만 표시됩니다.
+# The same, with Settings › AI › Write like me on.
+ai-review-notice-voice = 작성한 내용, 답장하는 대화, 그리고 글쓰기 방식의 예로 이전에 보낸 메일 최대 10통을 { $provider }의 약관에 따라 해당 제공자에게 전송합니다. 이 질문은 한 번만 표시됩니다.
 ai-review-nothing = 먼저 내용을 작성하거나, 바꿀 텍스트를 선택하십시오.
 ai-review-replace = 바꾸기
 ai-review-insert = 삽입
