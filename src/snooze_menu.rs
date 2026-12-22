@@ -7,9 +7,19 @@ use chrono::{Datelike, Duration as Days, Local, NaiveDate};
 
 use super::*;
 
+#[path = "snooze_parse.rs"]
+mod parse;
+
 const WIDTH: f32 = 288.;
 const ROW: f32 = 32.;
 const HEADER: f32 = 28.;
+/// The smart time input field at the top of the list, plus the gap below it.
+const QUERY_ROW: f32 = 34.;
+const QUERY_GAP: f32 = 6.;
+/// The guessed time row shown first in the list when something is understood.
+const GUESS_ROW: f32 = 46.;
+/// The helper hint row shown when typed text is not yet understood.
+const HINT_ROW: f32 = 30.;
 const DIVIDER: f32 = 9.;
 /// The card's padding and border, top and bottom together.
 const CHROME: f32 = 2. * 6. + 2.;
@@ -97,13 +107,33 @@ pub(super) enum Mode {
     Calendar(NaiveDate, bool),
 }
 
+/// Extra row above the quick times in `Mode::List` when something is typed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ListTop {
+    Empty,
+    Guessed,
+    Hint,
+}
+
 impl Mode {
     /// How tall the menu is with `rows` times, and the reply switch under them or not.
     fn height(self, rows: usize, switch: bool) -> f32 {
+        self.height_with_top(rows, switch, ListTop::Empty)
+    }
+
+    fn height_with_top(self, rows: usize, switch: bool, top: ListTop) -> f32 {
         match self {
             Mode::List => {
+                let extra = match top {
+                    ListTop::Empty => 0.,
+                    ListTop::Guessed => GUESS_ROW + DIVIDER,
+                    ListTop::Hint => HINT_ROW + DIVIDER,
+                };
                 CHROME
                     + HEADER
+                    + QUERY_ROW
+                    + QUERY_GAP
+                    + extra
                     + rows as f32 * ROW
                     + DIVIDER
                     + ROW
@@ -127,9 +157,11 @@ impl Mode {
     }
 }
 
-/// How a time reads in the menu: the weekday and time within the week, the date after that.
+/// How a time reads in the menu: the weekday and time within the week, the date after that,
+/// with the year when it is not this one.
 fn when_text(when: chrono::DateTime<Local>) -> String {
-    let days = (when.date_naive() - Local::now().date_naive()).num_days();
+    let now = Local::now();
+    let days = (when.date_naive() - now.date_naive()).num_days();
     match days {
         0 => t!(
             "snooze-menu-today",
@@ -137,7 +169,8 @@ fn when_text(when: chrono::DateTime<Local>) -> String {
         )
         .to_string(),
         1..=6 => crate::when::local(when, crate::when::WEEKDAY_TIME),
-        _ => crate::when::local(when, crate::when::WEEKDAY_DAY_TIME),
+        _ if when.year() == now.year() => crate::when::local(when, crate::when::WEEKDAY_DAY_TIME),
+        _ => crate::when::local(when, crate::when::LONG),
     }
 }
 
@@ -284,11 +317,26 @@ fn stepped_time((hour, minute): (u32, u32), by: i32) -> (u32, u32) {
     (next / 60, next % 60)
 }
 
+/// A parsed snooze guess shown at the top of the list.
+#[derive(Clone)]
+pub(in crate::app) struct Guess {
+    pub(in crate::app) choice: SnoozeChoice,
+    /// Exact calendar date & time shown on the second line under `choice.label`.
+    pub(in crate::app) subtitle: String,
+}
+
 pub(super) struct SnoozeMenu {
     owner: gpui::WeakEntity<Nimbra>,
     purpose: Purpose,
     mode: Mode,
-    choices: Vec<SnoozeChoice>,
+    pub(in crate::app) choices: Vec<SnoozeChoice>,
+    /// Smart time input at the top of `Mode::List` (e.g. `mon`, `t`, `4pm`, `7d`, `10min`).
+    query: gpui::Entity<crate::input::TextInput>,
+    /// Whether `query` is empty (trimmed).
+    query_empty: bool,
+    /// What `query` was understood as, shown first and selected when present.
+    pub(in crate::app) guess: Option<Guess>,
+    _query_typing: gpui::Subscription,
     /// Come back only if nobody replied (a reminder).
     alert: bool,
     /// The time a day picked in the calendar comes back at (hour, minute).
@@ -300,8 +348,10 @@ pub(super) struct SnoozeMenu {
     /// What is typed there is not a time.
     typed_bad: bool,
     _typing: gpui::Subscription,
-    /// The row lit for the keyboard: the times, then Pick a date, then the switch (Snooze).
-    sel: usize,
+    /// The row lit for the keyboard: the guessed time (if any), the quick times, Pick a date,
+    /// then the switch (Snooze). `None` when something unrecognized is typed and the user has
+    /// not moved into the list.
+    pub(in crate::app) sel: Option<usize>,
     /// Where the keyboard is in the calendar, and whether it shows (once a key moved it:
     /// a click hides it again).
     stop: Stop,
@@ -318,8 +368,91 @@ pub(super) struct SnoozeMenu {
 }
 
 impl SnoozeMenu {
+    fn guess_offset(&self) -> usize {
+        usize::from(self.guess.is_some())
+    }
+
+    fn pick_date_index(&self) -> usize {
+        self.guess_offset() + self.choices.len()
+    }
+
+    fn list_top(&self) -> ListTop {
+        if self.guess.is_some() {
+            ListTop::Guessed
+        } else if !self.query_empty {
+            ListTop::Hint
+        } else {
+            ListTop::Empty
+        }
+    }
+
     fn rows(&self) -> usize {
-        self.choices.len() + 1 + usize::from(self.purpose.has_switch())
+        self.guess_offset() + self.choices.len() + 1 + usize::from(self.purpose.has_switch())
+    }
+
+    fn query_changed(&mut self, cx: &mut Context<Self>) {
+        let text = self.query.read(cx).text();
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            self.query_empty = true;
+            self.guess = None;
+            self.sel = Some(0);
+        } else {
+            self.query_empty = false;
+            let now = Local::now();
+            match parse::parse(trimmed, now) {
+                Some(parsed) => {
+                    let choice = SnoozeChoice {
+                        icon: "sparkles",
+                        label: parsed.label,
+                        hint: parse::guess_hint(parsed.when, now),
+                        until_ms: parsed.when.timestamp_millis(),
+                        no_reply: false,
+                    };
+                    let subtitle = parse::guess_subtitle(parsed.when, now);
+                    self.guess = Some(Guess { choice, subtitle });
+                    // Always highlight the guessed time as the first option.
+                    self.sel = Some(0);
+                }
+                None => {
+                    self.guess = None;
+                    // Avoid picking "Later today" if the user hits Enter on unrecognized text.
+                    self.sel = None;
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    fn clear_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.query
+            .update(cx, |input, cx| input.set(String::new(), 0, cx));
+        self.query_empty = true;
+        self.guess = None;
+        self.sel = Some(0);
+        window.focus(&self.query.focus_handle(cx), cx);
+        cx.notify();
+    }
+
+    fn step_list(&mut self, delta: isize, cx: &mut Context<Self>) {
+        crate::ui::set_keyboard_focus(true);
+        let n = self.rows();
+        if n == 0 {
+            return;
+        }
+        self.sel = Some(match self.sel {
+            Some(at) => (at as isize + delta).rem_euclid(n as isize) as usize,
+            None if delta >= 0 => 0,
+            None => n - 1,
+        });
+        cx.notify();
+    }
+
+    fn list_enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(sel) = self.sel {
+            self.ring = true;
+            self.activate(sel, window, cx);
+        }
     }
 
     fn pick(&mut self, choice: SnoozeChoice, window: &mut Window, cx: &mut Context<Self>) {
@@ -465,9 +598,18 @@ impl SnoozeMenu {
     }
 
     fn activate(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(choice) = self.choices.get(index).cloned() {
+        let offset = self.guess_offset();
+        if offset == 1 && index == 0 {
+            if let Some(guess) = self.guess.clone() {
+                self.pick(guess.choice, window, cx);
+            }
+        } else if let Some(choice) = index
+            .checked_sub(offset)
+            .and_then(|i| self.choices.get(i))
+            .cloned()
+        {
             self.pick(choice, window, cx);
-        } else if index == self.choices.len() {
+        } else if index == self.pick_date_index() {
             let today = Local::now().date_naive();
             self.calendar(today.with_day(1).unwrap_or(today), false, window, cx);
         } else if self.purpose.has_switch() {
@@ -598,9 +740,11 @@ impl SnoozeMenu {
         let keystroke = &event.keystroke;
         let key = keystroke.key.as_str();
         let shift = keystroke.modifiers.shift;
-        // The time field takes its own keys (Tab, the arrows and Return come back from it as
-        // its events); Esc still goes back from there.
-        if self.typed.focus_handle(cx).is_focused(window) && key != "escape" {
+        // The text fields take their own keys (Tab, the arrows and Return come back from them
+        // as InputEvents); Esc still dismisses or goes back from there.
+        let in_field = self.typed.focus_handle(cx).is_focused(window)
+            || self.query.focus_handle(cx).is_focused(window);
+        if in_field && key != "escape" {
             return;
         }
         if keystroke.modifiers.platform || keystroke.modifiers.control || keystroke.modifiers.alt {
@@ -609,25 +753,11 @@ impl SnoozeMenu {
         match self.mode {
             Mode::List => match key {
                 "escape" => self.dismiss(window, cx),
-                "down" | "tab" if !(key == "tab" && shift) => {
-                    crate::ui::set_keyboard_focus(true);
-                    self.sel = (self.sel + 1) % self.rows();
-                    cx.notify();
-                }
-                "up" | "tab" => {
-                    crate::ui::set_keyboard_focus(true);
-                    self.sel = (self.sel + self.rows() - 1) % self.rows();
-                    cx.notify();
-                }
-                "enter" | "space" => {
-                    self.ring = true;
-                    self.activate(self.sel, window, cx)
-                }
+                "down" | "tab" if !(key == "tab" && shift) => self.step_list(1, cx),
+                "up" | "tab" => self.step_list(-1, cx),
+                "enter" | "space" => self.list_enter(window, cx),
                 // → opens Pick a date, as a submenu opens.
-                "right" if self.sel == self.choices.len() => {
-                    self.ring = true;
-                    self.activate(self.sel, window, cx)
-                }
+                "right" if self.sel == Some(self.pick_date_index()) => self.list_enter(window, cx),
                 _ => {}
             },
             Mode::Calendar(first, hours) => match key {
@@ -675,17 +805,20 @@ impl SnoozeMenu {
         }
     }
 
-    fn list(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
+    fn list(&self, t: &Theme, window: &Window, cx: &mut Context<Self>) -> Div {
         let hover = t.hover;
+        let field = self.query.read(cx).focus_handle(cx);
+        let field_focused = field.is_focused(window);
+        let offset = self.guess_offset();
         let row = |index: usize| {
-            let lit = index == self.sel;
+            let lit = self.sel == Some(index);
             div()
                 .id(("snooze-row", index))
                 .role(gpui::Role::MenuItem)
                 .aria_position_in_set(index + 1)
                 .aria_size_of_set(self.rows())
-                // The row the keys are on is said as focused (the menu has the keyboard).
-                .when(lit, |d| d.aria_active_descendant())
+                // The row the keys are on is said as focused while the input holds focus.
+                .when(lit, |d| d.aria_active_descendant_of(&field))
                 .flex()
                 .flex_none()
                 .items_center()
@@ -700,8 +833,9 @@ impl SnoozeMenu {
                     d.relative().child(crate::ui::focus_edge(t, 8.))
                 })
                 .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                    if *hovered && (crate::ui::set_keyboard_focus(false) || this.sel != index) {
-                        this.sel = index;
+                    if *hovered && (crate::ui::set_keyboard_focus(false) || this.sel != Some(index))
+                    {
+                        this.sel = Some(index);
                         cx.notify();
                     }
                 }))
@@ -715,7 +849,115 @@ impl SnoozeMenu {
                 .px(dp(4.))
                 .child(div().h(dp(1.)).w_full().bg(t.border))
         };
-        let times = self.choices.iter().enumerate().map(|(index, c)| {
+        let query_box = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(dp(8.))
+            .h(dp(QUERY_ROW))
+            .mx(dp(4.))
+            .mb(dp(QUERY_GAP))
+            .px(dp(10.))
+            .rounded(dp(8.))
+            .bg(t.hover)
+            .border_1()
+            .border_color(if field_focused {
+                t.focus
+            } else {
+                t.control_edge
+            })
+            .child(icon(
+                if self.guess.is_some() {
+                    "sparkles"
+                } else {
+                    "clock"
+                },
+                14.,
+                if self.guess.is_some() {
+                    t.violet
+                } else {
+                    t.text3
+                },
+            ))
+            .child(div().flex_1().min_w(dp(0.)).child(self.query.clone()))
+            .when(!self.query_empty, |d| {
+                d.child(
+                    div()
+                        .id("snooze-query-clear")
+                        .a11y_button(t!("search-clear"))
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(dp(18.))
+                        .rounded(dp(9.))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(t.selected))
+                        .child(icon("x", 12., t.text3))
+                        .on_click(cx.listener(|this, _, window, cx| this.clear_query(window, cx))),
+                )
+            });
+        let guess_row = self.guess.as_ref().map(|guess| {
+            let lit = self.sel == Some(0);
+            let picked = guess.choice.clone();
+            div()
+                .id(("snooze-row", 0usize))
+                .role(gpui::Role::MenuItem)
+                .aria_position_in_set(1)
+                .aria_size_of_set(self.rows())
+                .aria_label(guess.choice.label.clone())
+                .aria_description(guess.subtitle.clone())
+                .when(lit, |d| d.aria_active_descendant_of(&field))
+                .relative()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(dp(10.))
+                .h(dp(GUESS_ROW))
+                .px(dp(10.))
+                .rounded(dp(8.))
+                .cursor_pointer()
+                .when(lit, |d| {
+                    d.bg(t.selected).child(crate::ui::focus_edge(t, 8.))
+                })
+                .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                    if *hovered && (crate::ui::set_keyboard_focus(false) || this.sel != Some(0)) {
+                        this.sel = Some(0);
+                        cx.notify();
+                    }
+                }))
+                .on_click(
+                    cx.listener(move |this, _, window, cx| this.pick(picked.clone(), window, cx)),
+                )
+                .child(icon("sparkles", 16., t.violet))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(dp(0.))
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(t.text)
+                                .truncate()
+                                .child(guess.choice.label.clone()),
+                        )
+                        .child(meta(guess.subtitle.clone(), t.accent_text)),
+                )
+                .when(lit, |d| d.child(kbd(t, "↵")))
+        });
+        let hint_row = (!self.query_empty && self.guess.is_none()).then(|| {
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .h(dp(HINT_ROW))
+                .px(dp(10.))
+                .child(meta(t!("snooze-menu-type-hint"), t.text3))
+        });
+        let times = self.choices.iter().enumerate().map(|(i, c)| {
+            let index = offset + i;
             let picked = c.clone();
             row(index)
                 .aria_label(c.label.clone())
@@ -727,7 +969,7 @@ impl SnoozeMenu {
                     cx.listener(move |this, _, window, cx| this.pick(picked.clone(), window, cx)),
                 )
         });
-        let pick_date = self.choices.len();
+        let pick_date = self.pick_date_index();
         let alert_row = pick_date + 1;
         let on = self.alert;
         // The switch: a pill with a knob, lit when on.
@@ -757,6 +999,9 @@ impl SnoozeMenu {
                     .px(dp(10.))
                     .child(meta(self.purpose.title(), t.text3)),
             )
+            .child(query_box)
+            .when_some(guess_row, |d, row| d.child(row).child(divider()))
+            .when_some(hint_row, |d, row| d.child(row).child(divider()))
             .children(times)
             .child(divider())
             .child(
@@ -1191,9 +1436,29 @@ impl Render for SnoozeMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
+        if self.mode == Mode::List {
+            let mut height = self.mode.height_with_top(
+                self.choices.len(),
+                self.purpose.has_switch(),
+                self.list_top(),
+            );
+            if let Some(screen) =
+                crate::popup::display_of(window, cx).and_then(|id| cx.find_display(id))
+            {
+                let room = crate::ui::from_screen(screen.bounds().size.height) - 16.;
+                height = height.min(room - 2. * MENU_MARGIN).max(0.);
+            }
+            let size = gpui::size(
+                to_screen(WIDTH + 2. * MENU_MARGIN),
+                to_screen(height + 2. * MENU_MARGIN),
+            );
+            if window.bounds().size != size {
+                window.resize(size);
+            }
+        }
         let t = Theme::of(self.dark);
         let body = match self.mode {
-            Mode::List => self.list(&t, cx),
+            Mode::List => self.list(&t, window, cx),
             Mode::Calendar(first, hours) => {
                 self.month(first, hours, window.is_a11y_active(), &t, cx)
             }
@@ -1207,6 +1472,22 @@ impl Render for SnoozeMenu {
             })
             .aria_label(self.purpose.title())
             .track_focus(&self.focus)
+            // → opens Pick a date when the smart time input is empty and Pick a date is lit.
+            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                let k = &event.keystroke;
+                if this.mode == Mode::List
+                    && this.query_empty
+                    && this.sel == Some(this.pick_date_index())
+                    && k.key == "right"
+                    && !k.modifiers.shift
+                    && !k.modifiers.platform
+                    && !k.modifiers.control
+                    && !k.modifiers.alt
+                {
+                    this.list_enter(window, cx);
+                    cx.stop_propagation();
+                }
+            }))
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 this.key(event, window, cx)
             }))
@@ -1526,6 +1807,35 @@ impl Nimbra {
                 crate::popup::close_on_outside_click(window, cx, MENU_MARGIN, SnoozeMenu::dismiss);
                 let focus = cx.focus_handle();
                 let t = Theme::of(dark);
+                let query = cx.new(|cx| {
+                    let mut input = crate::input::TextInput::new(
+                        cx,
+                        &t!("snooze-menu-type-placeholder"),
+                        t.faint,
+                        t.violet,
+                    );
+                    input.fit_text();
+                    input.set_label(t!("snooze-menu-type-label"));
+                    input.set_expanded(Some(true), cx);
+                    input
+                });
+                let _query_typing = cx.subscribe_in(
+                    &query,
+                    window,
+                    |this: &mut SnoozeMenu, _, event: &crate::input::InputEvent, window, cx| {
+                        match event {
+                            crate::input::InputEvent::Changed => this.query_changed(cx),
+                            crate::input::InputEvent::Enter => this.list_enter(window, cx),
+                            crate::input::InputEvent::Down | crate::input::InputEvent::Tab => {
+                                this.step_list(1, cx)
+                            }
+                            crate::input::InputEvent::Up | crate::input::InputEvent::BackTab => {
+                                this.step_list(-1, cx)
+                            }
+                            _ => {}
+                        }
+                    },
+                );
                 let typed = cx.new(|cx| {
                     let mut input = crate::input::TextInput::new(
                         cx,
@@ -1562,22 +1872,28 @@ impl Nimbra {
                     (Mode::Calendar(_, true), None) => Stop::Typed,
                     _ => Stop::Grid,
                 };
-                if matches!(mode, Mode::Calendar(..)) && stop == Stop::Typed {
+                if mode == Mode::List {
+                    window.focus(&query.focus_handle(cx), cx);
+                } else if matches!(mode, Mode::Calendar(..)) && stop == Stop::Typed {
                     window.focus(&typed.focus_handle(cx), cx);
                 } else {
                     window.focus(&focus, cx);
                 }
                 // Back from the calendar with the keys: on Pick a date.
-                let sel = if keys.is_some() && mode == Mode::List {
+                let sel = Some(if keys.is_some() && mode == Mode::List {
                     choices.len()
                 } else {
                     0
-                };
+                });
                 SnoozeMenu {
                     owner,
                     purpose,
                     mode,
                     choices,
+                    query,
+                    query_empty: true,
+                    guess: None,
+                    _query_typing,
                     alert,
                     time,
                     day,

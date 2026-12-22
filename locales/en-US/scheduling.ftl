@@ -72,6 +72,54 @@ snooze-menu-quick-times = Quick times
 snooze-menu-time = Time
 snooze-menu-time-placeholder = Any time, like 4:45 PM
 snooze-menu-not-a-time = Not a time
+# Smart snooze time input in the Snooze menu's list.
+snooze-menu-type-placeholder = Type a time (mon, t, 4pm, 7d)…
+snooze-menu-type-label = Snooze time
+snooze-menu-type-hint = Try mon, t, 4pm, 7d, 10min, 10m, nw, we
+# What the smart snooze parser understood from what was typed.
+snooze-guess-next-day = Next { $day }
+snooze-guess-next-weekend = Next weekend
+snooze-guess-next-month = Next month
+snooze-guess-next-year = Next year
+snooze-guess-today-at = Today at { $time }
+snooze-guess-tomorrow-at = Tomorrow at { $time }
+snooze-guess-tonight = Tonight
+snooze-guess-this-evening = This evening
+snooze-guess-this-afternoon = This afternoon
+snooze-guess-end-of-day = End of day
+snooze-guess-end-of-week = End of week
+snooze-guess-end-of-month = End of month
+snooze-guess-in-minutes =
+    { $n ->
+        [one] In 1 minute
+       *[other] In { $n } minutes
+    }
+snooze-guess-in-hours =
+    { $n ->
+        [one] In 1 hour
+       *[other] In { $n } hours
+    }
+snooze-guess-in-hours-minutes = In { $h }h { $m }min
+snooze-guess-in-days =
+    { $n ->
+        [one] In 1 day
+       *[other] In { $n } days
+    }
+snooze-guess-in-weeks =
+    { $n ->
+        [one] In 1 week
+       *[other] In { $n } weeks
+    }
+snooze-guess-in-months =
+    { $n ->
+        [one] In 1 month
+       *[other] In { $n } months
+    }
+snooze-guess-in-years =
+    { $n ->
+        [one] In 1 year
+       *[other] In { $n } years
+    }
 # The calendar's column heads, one letter each, the week starting on Monday.
 snooze-menu-monday = M
 snooze-menu-tuesday = T
