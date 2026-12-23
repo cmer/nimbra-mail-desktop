@@ -75,6 +75,8 @@ accounts-takes-tokens = This server also takes API tokens.
 accounts-use-token-instead = Use an API token instead
 accounts-has-jmap = This server also has JMAP.
 accounts-use-jmap-instead = Use JMAP instead
+accounts-manual-prompt = Know your server settings?
+accounts-manual-setup = Set up manually
 
 ## The form’s fields and buttons.
 
@@ -83,6 +85,7 @@ accounts-password = Password
 accounts-app-password = App password
 accounts-api-token = API token
 accounts-user-name = User name
+accounts-jmap-server = JMAP server
 accounts-incoming = Incoming (IMAP)
 accounts-outgoing = Outgoing (SMTP)
 accounts-port = Port
@@ -134,6 +137,10 @@ accounts-oauth-missing = { $provider } accounts need { $provider }’s own sign-
 accounts-microsoft-off = Signing in with Microsoft is off in this preview copy.
 accounts-microsoft-unreachable = Microsoft’s mail server could not be reached. Check the connection and try again.
 accounts-no-jmap = Nimbra could not find a JMAP server for this address. Check the address, or add it under Another address with a password.
+accounts-jmap-not-found = Nimbra could not find a JMAP server for this address. Enter its address above, or switch to IMAP.
+accounts-jmap-server-missing = Type the JMAP server’s address.
+accounts-jmap-server-https = The JMAP server must use HTTPS.
+accounts-jmap-server-invalid = That is not a valid JMAP server address.
 accounts-google-app-password-only = Type an app password from your Google Account. Nimbra can’t use Google sign-in for new accounts yet.
 accounts-server-unreachable = The server could not be reached. Check the connection and try again.
 accounts-icloud-custom-domain = iCloud signs in an address on your own domain with your iCloud address, not this one. Type it as the User name below (it ends in @icloud.com, @me.com or @mac.com) and use an app-specific password from account.apple.com.
