@@ -73,6 +73,8 @@ accounts-takes-tokens = Questo server accetta anche token API.
 accounts-use-token-instead = Usa un token API
 accounts-has-jmap = Questo server supporta anche JMAP.
 accounts-use-jmap-instead = Usa JMAP
+accounts-manual-prompt = Conosci le impostazioni del server?
+accounts-manual-setup = Configura manualmente
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Password
 accounts-app-password = Password per le app
 accounts-api-token = Token API
 accounts-user-name = Nome utente
+accounts-jmap-server = Server JMAP
 accounts-incoming = In entrata (IMAP)
 accounts-outgoing = In uscita (SMTP)
 accounts-port = Porta
@@ -132,6 +135,10 @@ accounts-oauth-missing = Gli account { $provider } richiedono l’accesso di { $
 accounts-microsoft-off = L’accesso con Microsoft è disattivato in questa versione di anteprima.
 accounts-microsoft-unreachable = Impossibile raggiungere il server di posta di Microsoft. Controlla la connessione e riprova.
 accounts-no-jmap = Nimbra non ha trovato un server JMAP per questo indirizzo. Controlla l’indirizzo, oppure aggiungilo in Altro indirizzo con una password.
+accounts-jmap-not-found = Nimbra non ha trovato un server JMAP per questo indirizzo. Inserisci il suo indirizzo qui sopra, oppure passa a IMAP.
+accounts-jmap-server-missing = Scrivi l’indirizzo del server JMAP.
+accounts-jmap-server-https = Il server JMAP deve usare HTTPS.
+accounts-jmap-server-invalid = Questo non è un indirizzo valido per un server JMAP.
 accounts-google-app-password-only = Scrivi una password per le app del tuo Account Google. Nimbra non può ancora usare l’accesso con Google per i nuovi account.
 accounts-server-unreachable = Impossibile raggiungere il server. Controlla la connessione e riprova.
 accounts-icloud-custom-domain = iCloud accede a un indirizzo sul tuo dominio con il tuo indirizzo iCloud, non con questo. Scrivilo come Nome utente qui sotto (finisce con @icloud.com, @me.com o @mac.com) e usa una password specifica per l’app da account.apple.com.

@@ -73,6 +73,8 @@ accounts-takes-tokens = Acest server acceptă și tokenuri API.
 accounts-use-token-instead = Folosiți un token API
 accounts-has-jmap = Acest server are și JMAP.
 accounts-use-jmap-instead = Folosiți JMAP
+accounts-manual-prompt = Cunoașteți setările serverului?
+accounts-manual-setup = Configurați manual
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Parolă
 accounts-app-password = Parolă de aplicație
 accounts-api-token = Token API
 accounts-user-name = Nume de utilizator
+accounts-jmap-server = Server JMAP
 accounts-incoming = Primire (IMAP)
 accounts-outgoing = Trimitere (SMTP)
 accounts-port = Port
@@ -132,6 +135,10 @@ accounts-oauth-missing = Conturile { $provider } cer conectarea prin { $provider
 accounts-microsoft-off = Conectarea cu Microsoft este dezactivată în această versiune de previzualizare.
 accounts-microsoft-unreachable = Serverul de e-mail Microsoft nu a putut fi contactat. Verificați conexiunea și încercați din nou.
 accounts-no-jmap = Nimbra nu a găsit un server JMAP pentru această adresă. Verificați adresa sau adăugați-o la Altă adresă, cu o parolă.
+accounts-jmap-not-found = Nimbra nu a găsit un server JMAP pentru această adresă. Introduceți adresa lui mai sus sau treceți la IMAP.
+accounts-jmap-server-missing = Scrieți adresa serverului JMAP.
+accounts-jmap-server-https = Serverul JMAP trebuie să folosească HTTPS.
+accounts-jmap-server-invalid = Aceasta nu este o adresă validă de server JMAP.
 accounts-google-app-password-only = Scrieți o parolă de aplicație din contul Google. Nimbra nu poate folosi încă conectarea cu Google pentru conturi noi.
 accounts-server-unreachable = Serverul nu a putut fi contactat. Verificați conexiunea și încercați din nou.
 accounts-icloud-custom-domain = iCloud conectează o adresă de pe domeniul propriu cu adresa iCloud, nu cu aceasta. Scrieți-o mai jos la Nume de utilizator (se termină în @icloud.com, @me.com sau @mac.com) și folosiți o parolă specifică aplicației de pe account.apple.com.

@@ -73,6 +73,8 @@ accounts-takes-tokens = Este servidor também aceita tokens de API.
 accounts-use-token-instead = Usar antes um token de API
 accounts-has-jmap = Este servidor também tem JMAP.
 accounts-use-jmap-instead = Usar antes JMAP
+accounts-manual-prompt = Sabe as definições do servidor?
+accounts-manual-setup = Configurar manualmente
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Palavra-passe
 accounts-app-password = Palavra-passe de app
 accounts-api-token = Token de API
 accounts-user-name = Nome de utilizador
+accounts-jmap-server = Servidor JMAP
 accounts-incoming = Entrada (IMAP)
 accounts-outgoing = Saída (SMTP)
 accounts-port = Porta
@@ -132,6 +135,10 @@ accounts-oauth-missing = As contas { $provider } precisam do início de sessão 
 accounts-microsoft-off = O início de sessão com a Microsoft está desativado nesta versão de pré-visualização.
 accounts-microsoft-unreachable = Não foi possível contactar o servidor de correio da Microsoft. Verifique a ligação e tente novamente.
 accounts-no-jmap = O Nimbra não encontrou um servidor JMAP para este endereço. Verifique o endereço ou adicione-o em Outro endereço com uma palavra-passe.
+accounts-jmap-not-found = O Nimbra não encontrou um servidor JMAP para este endereço. Introduza o endereço dele acima ou mude para IMAP.
+accounts-jmap-server-missing = Escreva o endereço do servidor JMAP.
+accounts-jmap-server-https = O servidor JMAP tem de usar HTTPS.
+accounts-jmap-server-invalid = Esse não é um endereço de servidor JMAP válido.
 accounts-google-app-password-only = Escreva uma palavra-passe de app da Conta Google. O Nimbra ainda não pode usar o início de sessão Google em contas novas.
 accounts-server-unreachable = Não foi possível contactar o servidor. Verifique a ligação e tente novamente.
 accounts-icloud-custom-domain = O iCloud inicia sessão num endereço de domínio próprio com o endereço iCloud, não com este. Escreva-o como Nome de utilizador abaixo (termina em @icloud.com, @me.com ou @mac.com) e use uma palavra-passe específica da app de account.apple.com.

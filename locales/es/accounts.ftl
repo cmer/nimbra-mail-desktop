@@ -73,6 +73,8 @@ accounts-takes-tokens = Este servidor también acepta tokens de API.
 accounts-use-token-instead = Usar un token de API
 accounts-has-jmap = Este servidor también tiene JMAP.
 accounts-use-jmap-instead = Usar JMAP
+accounts-manual-prompt = ¿Conoces la configuración del servidor?
+accounts-manual-setup = Configurar manualmente
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Contraseña
 accounts-app-password = Contraseña de aplicación
 accounts-api-token = Token de API
 accounts-user-name = Nombre de usuario
+accounts-jmap-server = Servidor JMAP
 accounts-incoming = Entrante (IMAP)
 accounts-outgoing = Saliente (SMTP)
 accounts-port = Puerto
@@ -132,6 +135,10 @@ accounts-oauth-missing = Las cuentas de { $provider } necesitan el inicio de ses
 accounts-microsoft-off = El inicio de sesión con Microsoft está desactivado en esta versión preliminar.
 accounts-microsoft-unreachable = No se pudo conectar con el servidor de correo de Microsoft. Revisa la conexión y vuelve a intentarlo.
 accounts-no-jmap = Nimbra no pudo encontrar un servidor JMAP para esta dirección. Revisa la dirección o añádela en Otra dirección con una contraseña.
+accounts-jmap-not-found = Nimbra no pudo encontrar un servidor JMAP para esta dirección. Escribe su dirección arriba o cambia a IMAP.
+accounts-jmap-server-missing = Escribe la dirección del servidor JMAP.
+accounts-jmap-server-https = El servidor JMAP debe usar HTTPS.
+accounts-jmap-server-invalid = Esa no es una dirección de servidor JMAP válida.
 accounts-google-app-password-only = Escribe una contraseña de aplicación de tu cuenta de Google. Nimbra aún no puede usar el inicio de sesión de Google para cuentas nuevas.
 accounts-server-unreachable = No se pudo conectar con el servidor. Revisa la conexión y vuelve a intentarlo.
 accounts-icloud-custom-domain = iCloud inicia sesión en una dirección de tu propio dominio con tu dirección de iCloud, no con esta. Escríbela como Nombre de usuario abajo (termina en @icloud.com, @me.com o @mac.com) y usa una contraseña específica de app de account.apple.com.

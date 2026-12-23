@@ -73,6 +73,8 @@ accounts-takes-tokens = Tämä palvelin hyväksyy myös API-tunnuksia.
 accounts-use-token-instead = Käytä API-tunnusta
 accounts-has-jmap = Tällä palvelimella on myös JMAP.
 accounts-use-jmap-instead = Käytä JMAPia
+accounts-manual-prompt = Tiedätkö palvelimen asetukset?
+accounts-manual-setup = Määritä käsin
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Salasana
 accounts-app-password = Sovellussalasana
 accounts-api-token = API-tunnus
 accounts-user-name = Käyttäjänimi
+accounts-jmap-server = JMAP-palvelin
 accounts-incoming = Saapuva (IMAP)
 accounts-outgoing = Lähtevä (SMTP)
 accounts-port = Portti
@@ -132,6 +135,10 @@ accounts-oauth-missing = Palvelun { $provider } tilit vaativat palvelun oman kir
 accounts-microsoft-off = Microsoft-kirjautuminen ei ole käytössä tässä esiversiossa.
 accounts-microsoft-unreachable = Microsoftin sähköpostipalvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.
 accounts-no-jmap = Nimbra ei löytänyt tälle osoitteelle JMAP-palvelinta. Tarkista osoite tai lisää se salasanalla kohdassa Muu osoite.
+accounts-jmap-not-found = Nimbra ei löytänyt tälle osoitteelle JMAP-palvelinta. Kirjoita sen osoite yllä tai vaihda IMAPiin.
+accounts-jmap-server-missing = Kirjoita JMAP-palvelimen osoite.
+accounts-jmap-server-https = JMAP-palvelimen on käytettävä HTTPS:ää.
+accounts-jmap-server-invalid = Tämä ei ole kelvollinen JMAP-palvelimen osoite.
 accounts-google-app-password-only = Kirjoita Google-tilisi sovellussalasana. Nimbra ei vielä voi käyttää Google-kirjautumista uusille tileille.
 accounts-server-unreachable = Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.
 accounts-icloud-custom-domain = iCloud kirjaa oman verkkotunnuksesi osoitteen sisään iCloud-osoitteellasi, ei tällä. Kirjoita se alle käyttäjänimeksi (se päättyy @icloud.com, @me.com tai @mac.com) ja käytä sovelluskohtaista salasanaa osoitteesta account.apple.com.

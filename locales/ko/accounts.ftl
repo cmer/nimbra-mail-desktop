@@ -73,6 +73,8 @@ accounts-takes-tokens = 이 서버는 API 토큰도 지원합니다.
 accounts-use-token-instead = 대신 API 토큰 사용
 accounts-has-jmap = 이 서버는 JMAP도 지원합니다.
 accounts-use-jmap-instead = 대신 JMAP 사용
+accounts-manual-prompt = 서버 설정을 알고 계십니까?
+accounts-manual-setup = 수동으로 설정
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = 암호
 accounts-app-password = 앱 암호
 accounts-api-token = API 토큰
 accounts-user-name = 사용자 이름
+accounts-jmap-server = JMAP 서버
 accounts-incoming = 수신(IMAP)
 accounts-outgoing = 발신(SMTP)
 accounts-port = 포트
@@ -132,6 +135,10 @@ accounts-oauth-missing = { $provider } 계정에는 { $provider } 자체 로그�
 accounts-microsoft-off = 이 미리보기 버전에서는 Microsoft 로그인이 꺼져 있습니다.
 accounts-microsoft-unreachable = Microsoft 메일 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하십시오.
 accounts-no-jmap = 이 주소의 JMAP 서버를 찾을 수 없습니다. 주소를 확인하거나, 다른 주소에서 암호로 추가하십시오.
+accounts-jmap-not-found = 이 주소의 JMAP 서버를 찾을 수 없습니다. 위에 서버 주소를 입력하거나 IMAP으로 전환하십시오.
+accounts-jmap-server-missing = JMAP 서버 주소를 입력하십시오.
+accounts-jmap-server-https = JMAP 서버는 HTTPS를 사용해야 합니다.
+accounts-jmap-server-invalid = 올바른 JMAP 서버 주소가 아닙니다.
 accounts-google-app-password-only = Google 계정의 앱 암호를 입력하십시오. Nimbra는 아직 새 계정에 Google 로그인을 사용할 수 없습니다.
 accounts-server-unreachable = 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하십시오.
 accounts-icloud-custom-domain = iCloud에서는 자체 도메인 주소로 로그인할 때 이 주소가 아니라 iCloud 주소를 사용합니다. 아래 사용자 이름에 iCloud 주소(@icloud.com, @me.com 또는 @mac.com으로 끝남)를 입력하고, account.apple.com에서 만든 앱 전용 암호를 사용하십시오.

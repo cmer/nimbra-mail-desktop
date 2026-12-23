@@ -3569,13 +3569,10 @@ impl SettingsWindow {
         let selected = account.clone();
         cx.spawn(async move |this, cx| {
             let address = selected.email.clone();
-            let imap_host = selected.servers.as_ref().map(|s| s.imap.host.clone());
-            let found =
-                cx.background_executor()
-                    .spawn(async move {
-                        super::add_account::discover_jmap(&address, imap_host.as_deref())
-                    })
-                    .await;
+            let found = cx
+                .background_executor()
+                .spawn(async move { crate::jmap::discover(&address) })
+                .await;
             this.update(cx, |this, cx| {
                 let check = match found {
                     Ok(Some(found)) => JmapCheck::Found(found),

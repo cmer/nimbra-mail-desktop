@@ -73,6 +73,8 @@ accounts-takes-tokens = Den här servern tar även emot API-token.
 accounts-use-token-instead = Använd en API-token i stället
 accounts-has-jmap = Den här servern har även JMAP.
 accounts-use-jmap-instead = Använd JMAP i stället
+accounts-manual-prompt = Kan du serverinställningarna?
+accounts-manual-setup = Konfigurera manuellt
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Lösenord
 accounts-app-password = Applösenord
 accounts-api-token = API-token
 accounts-user-name = Användarnamn
+accounts-jmap-server = JMAP-server
 accounts-incoming = Inkommande (IMAP)
 accounts-outgoing = Utgående (SMTP)
 accounts-port = Port
@@ -132,6 +135,10 @@ accounts-oauth-missing = { $provider }-konton kräver { $provider }s egen inlogg
 accounts-microsoft-off = Inloggning med Microsoft är avstängd i den här förhandsversionen.
 accounts-microsoft-unreachable = Det gick inte att nå Microsofts e-postserver. Kontrollera anslutningen och försök igen.
 accounts-no-jmap = Nimbra hittade ingen JMAP-server för den här adressen. Kontrollera adressen, eller lägg till den under En annan adress med ett lösenord.
+accounts-jmap-not-found = Nimbra hittade ingen JMAP-server för den här adressen. Ange serverns adress ovan, eller byt till IMAP.
+accounts-jmap-server-missing = Skriv JMAP-serverns adress.
+accounts-jmap-server-https = JMAP-servern måste använda HTTPS.
+accounts-jmap-server-invalid = Det är inte en giltig adress till en JMAP-server.
 accounts-google-app-password-only = Skriv ett applösenord från ditt Google-konto. Nimbra kan inte använda Google-inloggning för nya konton än.
 accounts-server-unreachable = Det gick inte att nå servern. Kontrollera anslutningen och försök igen.
 accounts-icloud-custom-domain = iCloud loggar in en adress på din egen domän med din iCloud-adress, inte den här. Skriv den som Användarnamn nedan (den slutar på @icloud.com, @me.com eller @mac.com) och använd ett appspecifikt lösenord från account.apple.com.

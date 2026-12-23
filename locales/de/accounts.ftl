@@ -73,6 +73,8 @@ accounts-takes-tokens = Dieser Server nimmt auch API-Tokens an.
 accounts-use-token-instead = Stattdessen ein API-Token nutzen
 accounts-has-jmap = Dieser Server hat auch JMAP.
 accounts-use-jmap-instead = Stattdessen JMAP nutzen
+accounts-manual-prompt = Kennst du deine Servereinstellungen?
+accounts-manual-setup = Manuell einrichten
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Passwort
 accounts-app-password = App-Passwort
 accounts-api-token = API-Token
 accounts-user-name = Benutzername
+accounts-jmap-server = JMAP-Server
 accounts-incoming = Eingang (IMAP)
 accounts-outgoing = Ausgang (SMTP)
 accounts-port = Port
@@ -132,6 +135,10 @@ accounts-oauth-missing = Konten von { $provider } brauchen die eigene Anmeldung 
 accounts-microsoft-off = Die Anmeldung mit Microsoft ist in dieser Vorschauversion aus.
 accounts-microsoft-unreachable = Der Mailserver von Microsoft war nicht erreichbar. Prüfe die Verbindung und versuch es noch einmal.
 accounts-no-jmap = Nimbra hat für diese Adresse keinen JMAP-Server gefunden. Prüfe die Adresse oder füge sie unter „Andere Adresse“ mit einem Passwort hinzu.
+accounts-jmap-not-found = Nimbra hat für diese Adresse keinen JMAP-Server gefunden. Gib oben seine Adresse ein oder wechsle zu IMAP.
+accounts-jmap-server-missing = Gib die Adresse des JMAP-Servers ein.
+accounts-jmap-server-https = Der JMAP-Server muss HTTPS verwenden.
+accounts-jmap-server-invalid = Das ist keine gültige Adresse für einen JMAP-Server.
 accounts-google-app-password-only = Gib ein App-Passwort aus deinem Google-Konto ein. Nimbra kann die Google-Anmeldung für neue Konten noch nicht nutzen.
 accounts-server-unreachable = Der Server war nicht erreichbar. Prüfe die Verbindung und versuch es noch einmal.
 accounts-icloud-custom-domain = iCloud meldet eine Adresse mit eigener Domain über deine iCloud-Adresse an, nicht über diese. Gib sie unten als Benutzername ein (sie endet auf @icloud.com, @me.com oder @mac.com) und nutze ein app-spezifisches Passwort von account.apple.com.

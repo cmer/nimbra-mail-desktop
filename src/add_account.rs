@@ -24,11 +24,10 @@ use nimbra_core::accounts::Kind;
 mod convert;
 #[path = "add_account/foreign.rs"]
 mod foreign;
-#[path = "add_account/jmap_discover.rs"]
-mod jmap_discover;
+#[path = "add_account/jmap_url.rs"]
+mod jmap_url;
 pub(super) use convert::{finish_interrupted_switch, upgrade_domain};
-pub(in crate::app) use jmap_discover::discover_jmap;
-use jmap_discover::{FASTMAIL_SESSION, JmapUrlError, discover_jmap_on_host, normalize_jmap_url};
+use jmap_url::{FASTMAIL_SESSION, JmapUrlError, normalize_jmap_url};
 
 fn next_attempt() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -688,15 +687,23 @@ impl Nimbra {
                 cx.notify();
                 return;
             }
-            if !sheet.manual
-                && sheet.for_account.is_none()
-                && sheet.conversion.is_none()
-                && let Some((_, found)) = sheet
+            // A server of another organization gets nothing before the user agreed to it by
+            // name: one found for the address, and one in the manual field, typed or filled
+            // in from what was found.
+            let foreign = if sheet.for_account.is_some() || sheet.conversion.is_some() {
+                None
+            } else if sheet.manual {
+                session
+                    .as_ref()
+                    .and_then(|(url, _)| crate::jmap::foreign_host(url, &email))
+            } else {
+                sheet
                     .discovered_jmap
                     .as_ref()
                     .filter(|(addr, _)| addr == &email.to_lowercase())
-                && let Some(host) = foreign::unagreed_host(found.foreign.clone(), agreed.as_deref())
-            {
+                    .and_then(|(_, found)| found.foreign.clone())
+            };
+            if let Some(host) = foreign::unagreed_host(foreign, agreed.as_deref()) {
                 sheet.error = Some(foreign::problem(&email, host));
                 cx.notify();
                 return;
@@ -2007,6 +2014,7 @@ impl Nimbra {
                 } else {
                     Toggled::False
                 })
+                .aria_selected(jmap == choice)
                 .aria_position_in_set(index + 1)
                 .aria_size_of_set(2)
                 .flex()
@@ -2019,7 +2027,7 @@ impl Nimbra {
                 .text_size(dp(13.))
                 .font_weight(FontWeight::MEDIUM)
                 .cursor_pointer()
-                .text_color(if jmap == choice { t.text } else { t.text3 })
+                .text_color(if jmap == choice { t.text } else { t.text2 })
                 .child(label)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     cx.stop_propagation();
@@ -2340,62 +2348,33 @@ fn find_and_check(
     // is typed (one typed goes on over IMAP: a Fastmail app password, say), any other with
     // the password. Never for servers typed in, nor once "Use IMAP instead" was chosen
     // (`jmap_allowed` false).
-    let take_jmap = |found: crate::jmap::Discovered| {
+    let jmap = |typed_password: &str| {
         let none_typed = typed_password.trim().is_empty();
-        (none_typed || !found.fastmail).then_some(Checked::Jmap(found))
+        if !jmap_allowed {
+            return None;
+        }
+        crate::jmap::discover(email)
+            .ok()
+            .flatten()
+            .filter(|found| none_typed || !found.fastmail)
+            .map(Checked::Jmap)
     };
     let servers = match typed {
         Some(servers) => servers,
-        None => {
-            if let Some(known) = crate::discover::known(email) {
-                match known {
-                    Found::Google(_) if typed_password.is_empty() => return Checked::Google,
-                    Found::Google(servers) => servers,
-                    Found::NeedsOAuth { provider } => return Checked::OAuth(provider),
-                    Found::Servers(servers) => {
-                        if jmap_allowed
-                            && crate::jmap::is_fastmail_address(email)
-                            && let Some(jmap) = take_jmap(crate::jmap::Discovered {
-                                session_url: FASTMAIL_SESSION.to_string(),
-                                fastmail: true,
-                                foreign: None,
-                            })
-                        {
-                            return jmap;
-                        }
-                        servers
-                    }
-                    Found::Unknown => return Checked::Unknown(guess(email)),
-                }
-            } else {
-                // Check JMAP before IMAP discovery so JMAP-only or custom-hosted JMAP
-                // servers are detected without waiting on IMAP/SMTP port probes; known
-                // Google/Microsoft/iCloud/Zoho MX hosts return None immediately here.
-                if jmap_allowed
-                    && let Ok(Some(found)) = discover_jmap(email, None)
-                    && let Some(jmap) = take_jmap(found)
-                {
+        None => match crate::discover::discover(email) {
+            Ok(Found::Servers(servers)) => {
+                if let Some(jmap) = jmap(typed_password) {
                     return jmap;
                 }
-                match crate::discover::discover(email) {
-                    Ok(Found::Servers(servers)) => {
-                        // A server whose JMAP lives on the discovered IMAP host (from
-                        // autoconfig or ISPDB) rather than the address's domain or MX.
-                        if jmap_allowed
-                            && let Some(found) = discover_jmap_on_host(email, &servers.imap.host)
-                            && let Some(jmap) = take_jmap(found)
-                        {
-                            return jmap;
-                        }
-                        servers
-                    }
-                    Ok(Found::Google(_)) if typed_password.is_empty() => return Checked::Google,
-                    Ok(Found::Google(servers)) => servers,
-                    Ok(Found::NeedsOAuth { provider }) => return Checked::OAuth(provider),
-                    Ok(Found::Unknown) | Err(_) => return Checked::Unknown(guess(email)),
-                }
+                servers
             }
-        }
+            Ok(Found::Google(_)) if typed_password.is_empty() => return Checked::Google,
+            Ok(Found::Google(servers)) => servers,
+            Ok(Found::NeedsOAuth { provider }) => return Checked::OAuth(provider),
+            Ok(Found::Unknown) | Err(_) => {
+                return jmap(typed_password).unwrap_or_else(|| Checked::Unknown(guess(email)));
+            }
+        },
     };
     let password = servers.normalize_password(typed_password);
     if password.is_empty() {
@@ -2512,7 +2491,7 @@ fn check_jmap(
     };
     let (session, login) = match session {
         Some(kept) => kept,
-        None => match discover_jmap(email, None) {
+        None => match crate::jmap::discover(email) {
             Ok(Some(found)) => match foreign::unagreed_host(found.foreign, agreed) {
                 Some(host) => return JmapChecked::Foreign(host),
                 None => (found.session_url, None),
@@ -3768,7 +3747,7 @@ impl Nimbra {
             let address = email.clone();
             let found = cx
                 .background_executor()
-                .spawn(async move { discover_jmap(&address, None).ok().flatten() })
+                .spawn(async move { crate::jmap::discover(&address).ok().flatten() })
                 .await;
             this.update(cx, |this, cx| this.jmap_looked_up(&email, found, cx))
                 .ok();
@@ -5283,6 +5262,51 @@ mod window_tests {
             assert_eq!(
                 sheet.jmap_url.read(cx).text(),
                 "https://jmap.myjmap.example/session"
+            );
+        });
+    }
+
+    /// A JMAP server of another organization in the manual field, typed or filled in from
+    /// what was found, gets no password before the user agreed to it by name.
+    #[test]
+    fn a_manual_jmap_server_of_another_organization_waits_for_the_user_to_agree() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) =
+            launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+        let attempt = typed(&nimbra, cx, "ana@example.com");
+        answer(
+            &nimbra,
+            cx,
+            attempt,
+            Checked::Unknown(guess("ana@example.com")),
+        );
+        nimbra.update(cx, |n, cx| {
+            n.set_protocol(true, cx);
+            let sheet = n.account_sheet.as_mut().unwrap();
+            sheet
+                .password
+                .update(cx, |i, cx| i.set("s3cret".into(), 6, cx));
+            sheet.jmap_url.update(cx, |i, cx| {
+                i.set(
+                    "https://jmap.mallory.com/jmap/session".into(),
+                    usize::MAX,
+                    cx,
+                )
+            });
+            n.account_sheet_continue(cx);
+        });
+        cx.run_until_parked();
+        nimbra.update(cx, |n, cx| {
+            let sheet = n.account_sheet.as_ref().unwrap();
+            assert!(!sheet.busy, "nothing was sent to the server");
+            let error = sheet.error.as_ref().expect("the server is named");
+            assert!(error.text.contains("jmap.mallory.com"), "{}", error.text);
+            n.apply_certificate_fix(cx);
+            let sheet = n.account_sheet.as_ref().unwrap();
+            assert!(!sheet.busy);
+            assert_eq!(
+                sheet.agreed_host("ana@example.com").as_deref(),
+                Some("jmap.mallory.com")
             );
         });
     }

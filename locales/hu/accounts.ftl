@@ -73,6 +73,8 @@ accounts-takes-tokens = Ez a szerver API-tokent is elfogad.
 accounts-use-token-instead = Inkább API-tokennel
 accounts-has-jmap = Ez a szerver JMAP-ot is támogat.
 accounts-use-jmap-instead = Inkább JMAP-pal
+accounts-manual-prompt = Ismeri a szerver beállításait?
+accounts-manual-setup = Kézi beállítás
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Jelszó
 accounts-app-password = Alkalmazásjelszó
 accounts-api-token = API-token
 accounts-user-name = Felhasználónév
+accounts-jmap-server = JMAP-szerver
 accounts-incoming = Bejövő (IMAP)
 accounts-outgoing = Kimenő (SMTP)
 accounts-port = Port
@@ -132,6 +135,10 @@ accounts-oauth-missing = A(z) { $provider }-fiókokhoz a szolgáltató saját be
 accounts-microsoft-off = A Microsoft-bejelentkezés ki van kapcsolva ebben az előzetes verzióban.
 accounts-microsoft-unreachable = A Microsoft levelezőszervere nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.
 accounts-no-jmap = A Nimbra nem talált JMAP-szervert ehhez a címhez. Ellenőrizze a címet, vagy adja hozzá jelszóval a Másik cím alatt.
+accounts-jmap-not-found = A Nimbra nem talált JMAP-szervert ehhez a címhez. Adja meg fent a címét, vagy váltson IMAP-ra.
+accounts-jmap-server-missing = Írja be a JMAP-szerver címét.
+accounts-jmap-server-https = A JMAP-szervernek HTTPS-t kell használnia.
+accounts-jmap-server-invalid = Ez nem érvényes JMAP-szervercím.
 accounts-google-app-password-only = Írjon be egy alkalmazásjelszót a Google-fiókjából. A Nimbra új fiókokhoz még nem tudja használni a Google-bejelentkezést.
 accounts-server-unreachable = A szerver nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.
 accounts-icloud-custom-domain = Az iCloud a saját domainen lévő címet az iCloud-címével jelentkezteti be, nem ezzel. Írja be azt lent Felhasználónévként (@icloud.com, @me.com vagy @mac.com végű), és használjon alkalmazásspecifikus jelszót az account.apple.com oldalról.

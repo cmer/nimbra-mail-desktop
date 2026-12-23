@@ -73,6 +73,8 @@ accounts-takes-tokens = 此伺服器也接受 API 權杖。
 accounts-use-token-instead = 改用 API 權杖
 accounts-has-jmap = 此伺服器也支援 JMAP。
 accounts-use-jmap-instead = 改用 JMAP
+accounts-manual-prompt = 知道伺服器設定？
+accounts-manual-setup = 手動設定
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = 密碼
 accounts-app-password = 應用程式密碼
 accounts-api-token = API 權杖
 accounts-user-name = 使用者名稱
+accounts-jmap-server = JMAP 伺服器
 accounts-incoming = 收件（IMAP）
 accounts-outgoing = 寄件（SMTP）
 accounts-port = 埠
@@ -132,6 +135,10 @@ accounts-oauth-missing = { $provider } 帳號需要使用 { $provider } 自己�
 accounts-microsoft-off = 此預覽版已關閉 Microsoft 登入。
 accounts-microsoft-unreachable = 無法連線到 Microsoft 的郵件伺服器。請檢查連線後再試一次。
 accounts-no-jmap = Nimbra 找不到此地址的 JMAP 伺服器。請檢查地址，或在「其他地址」下使用密碼加入。
+accounts-jmap-not-found = Nimbra 找不到此地址的 JMAP 伺服器。請在上方輸入伺服器地址，或切換到 IMAP。
+accounts-jmap-server-missing = 請輸入 JMAP 伺服器的地址。
+accounts-jmap-server-https = JMAP 伺服器必須使用 HTTPS。
+accounts-jmap-server-invalid = 這不是有效的 JMAP 伺服器地址。
 accounts-google-app-password-only = 請輸入你 Google 帳戶的應用程式密碼。Nimbra 目前還無法為新帳號使用 Google 登入。
 accounts-server-unreachable = 無法連線到伺服器。請檢查連線後再試一次。
 accounts-icloud-custom-domain = 使用你自己網域的地址時，iCloud 需要以你的 iCloud 地址登入，而不是此地址。請將它輸入到下方的「使用者名稱」（結尾為 @icloud.com、@me.com 或 @mac.com），並使用在 account.apple.com 建立的 App 專用密碼。

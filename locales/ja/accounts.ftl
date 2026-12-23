@@ -73,6 +73,8 @@ accounts-takes-tokens = このサーバーはAPIトークンにも対応して�
 accounts-use-token-instead = 代わりにAPIトークンを使う
 accounts-has-jmap = このサーバーはJMAPにも対応しています。
 accounts-use-jmap-instead = 代わりにJMAPを使う
+accounts-manual-prompt = サーバー設定をご存じですか？
+accounts-manual-setup = 手動で設定
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = パスワード
 accounts-app-password = アプリパスワード
 accounts-api-token = APIトークン
 accounts-user-name = ユーザ名
+accounts-jmap-server = JMAPサーバー
 accounts-incoming = 受信（IMAP）
 accounts-outgoing = 送信（SMTP）
 accounts-port = ポート
@@ -132,6 +135,10 @@ accounts-oauth-missing = { $provider }のアカウントには{ $provider }独�
 accounts-microsoft-off = このプレビュー版では、Microsoftでのサインインはオフになっています。
 accounts-microsoft-unreachable = Microsoftのメールサーバーに接続できませんでした。接続を確認して、もう一度お試しください。
 accounts-no-jmap = このアドレスのJMAPサーバーが見つかりませんでした。アドレスを確認するか、「その他のアドレス」からパスワードで追加してください。
+accounts-jmap-not-found = このアドレスのJMAPサーバーが見つかりませんでした。上にサーバーのアドレスを入力するか、IMAPに切り替えてください。
+accounts-jmap-server-missing = JMAPサーバーのアドレスを入力してください。
+accounts-jmap-server-https = JMAPサーバーはHTTPSを使用する必要があります。
+accounts-jmap-server-invalid = 有効なJMAPサーバーのアドレスではありません。
 accounts-google-app-password-only = Googleアカウントのアプリパスワードを入力してください。新しいアカウントではまだGoogleサインインを使えません。
 accounts-server-unreachable = サーバーに接続できませんでした。接続を確認して、もう一度お試しください。
 accounts-icloud-custom-domain = 独自ドメインのアドレスの場合、iCloudではこのアドレスではなくiCloudアドレスでサインインします。それを下の「ユーザ名」に入力し（末尾は@icloud.com、@me.com、@mac.com）、account.apple.comで作成したApp用パスワードを使ってください。

@@ -73,6 +73,8 @@ accounts-takes-tokens = Bu sunucu API belirteçlerini de kabul ediyor.
 accounts-use-token-instead = Bunun yerine API belirteci kullan
 accounts-has-jmap = Bu sunucuda JMAP de var.
 accounts-use-jmap-instead = Bunun yerine JMAP kullan
+accounts-manual-prompt = Sunucu ayarlarını biliyor musunuz?
+accounts-manual-setup = Elle ayarla
 
 ## The form’s fields and buttons.
 
@@ -81,6 +83,7 @@ accounts-password = Parola
 accounts-app-password = Uygulama parolası
 accounts-api-token = API belirteci
 accounts-user-name = Kullanıcı adı
+accounts-jmap-server = JMAP sunucusu
 accounts-incoming = Gelen (IMAP)
 accounts-outgoing = Giden (SMTP)
 accounts-port = Bağlantı noktası
@@ -132,6 +135,10 @@ accounts-oauth-missing = { $provider } hesapları sağlayıcının kendi oturum 
 accounts-microsoft-off = Bu önizleme kopyasında Microsoft ile oturum açma kapalı.
 accounts-microsoft-unreachable = Microsoft’un posta sunucusuna ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.
 accounts-no-jmap = Nimbra bu adres için bir JMAP sunucusu bulamadı. Adresi kontrol edin veya Başka bir adres altında parolayla ekleyin.
+accounts-jmap-not-found = Nimbra bu adres için bir JMAP sunucusu bulamadı. Sunucunun adresini yukarıya girin veya IMAP'a geçin.
+accounts-jmap-server-missing = JMAP sunucusunun adresini yazın.
+accounts-jmap-server-https = JMAP sunucusu HTTPS kullanmalıdır.
+accounts-jmap-server-invalid = Bu geçerli bir JMAP sunucusu adresi değil.
 accounts-google-app-password-only = Google Hesabınızdan bir uygulama parolası yazın. Nimbra yeni hesaplar için henüz Google ile oturum açmayı kullanamıyor.
 accounts-server-unreachable = Sunucuya ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.
 accounts-icloud-custom-domain = iCloud, kendi alan adınızdaki bir adres için bu adresle değil, iCloud adresinizle oturum açar. Onu aşağıya Kullanıcı adı olarak yazın (@icloud.com, @me.com veya @mac.com ile biter) ve account.apple.com’dan alınan uygulamaya özel bir parola kullanın.
