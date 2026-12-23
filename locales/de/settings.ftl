@@ -24,6 +24,7 @@ settings-cancel = Abbrechen
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Ohne Titel
 settings-address-name-placeholder = Max Mustermann
+settings-always-bcc-placeholder = archiv@example.com
 settings-alias-name-placeholder = Name
 settings-search = Einstellungen suchen
 settings-shortcuts-search = Kurzbefehle suchen
@@ -389,6 +390,8 @@ settings-addresses-account-jmap = Die Adressen, von denen dieses Konto senden ka
 settings-addresses-account-other = Weitere Adressen, von denen dieses Konto sendet. Eine Antwort geht von der Adresse aus, an die ihre Nachricht ging.
 settings-addresses-name = Dein Name
 settings-addresses-name-detail = E-Mails von dieser Adresse gehen mit diesem Namen raus, etwa „Max Mustermann <max@mustermann.de>“. Lass das Feld leer, um nur die Adresse zu senden.
+settings-always-bcc = Immer Bcc
+settings-always-bcc-detail = Jede Nachricht, die dieses Konto sendet, auch Antworten und Weiterleitungen, geht als Bcc an diese Adressen. Trenne sie mit Kommas. Aus einer Nachricht entfernst du eine im Bcc-Feld.
 # { $address } is where replies go.
 settings-addresses-reply-to = Antworten gehen an { $address }
 # A pill beside an address that Gmail lists.

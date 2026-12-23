@@ -24,6 +24,7 @@ settings-cancel = Mégsem
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Névtelen
 settings-address-name-placeholder = Kovács János
+settings-always-bcc-placeholder = archivum@example.com
 settings-alias-name-placeholder = Név
 settings-search = Beállítások keresése
 settings-shortcuts-search = Billentyűparancsok keresése
@@ -389,6 +390,8 @@ settings-addresses-account-jmap = A címek, amelyekről ez a fiók küldhet, aho
 settings-addresses-account-other = Más címek, amelyekről ez a fiók küld. A válasz arról a címről megy el, amelyre az üzenetet küldték.
 settings-addresses-name = Az Ön neve
 settings-addresses-name-detail = Az erről a címről küldött levelek ezzel a névvel mennek el, például „Kovács János <janos@kovacs.hu>”. Hagyja üresen, ha csak a címet küldené.
+settings-always-bcc = Mindig titkos másolat
+settings-always-bcc-detail = A fiók minden elküldött levele, a válaszok és továbbítások is, titkos másolatként ezekre a címekre is elmegy. Vesszővel válassza el őket. Egy levélből a Titkos másolat mezőben veheti ki.
 # { $address } is where replies go.
 settings-addresses-reply-to = A válaszok ide mennek: { $address }
 # A pill beside an address that Gmail lists.

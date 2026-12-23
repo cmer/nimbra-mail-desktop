@@ -24,6 +24,7 @@ settings-cancel = Отменить
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Без названия
 settings-address-name-placeholder = Иван Иванов
+settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Имя
 settings-search = Поиск настроек
 settings-shortcuts-search = Поиск сочетаний клавиш
@@ -401,6 +402,8 @@ settings-addresses-account-jmap = Адреса, с которых этот ак�
 settings-addresses-account-other = Другие адреса, с которых отправляет этот аккаунт. Ответ уходит с того адреса, на который пришло письмо.
 settings-addresses-name = Ваше имя
 settings-addresses-name-detail = Письма с этого адреса уходят с этим именем, например «Иван Иванов <ivan@example.com>». Оставьте поле пустым, чтобы отправлять только адрес.
+settings-always-bcc = Всегда скрытая копия
+settings-always-bcc-detail = Каждое письмо с этого аккаунта, включая ответы и пересылки, уходит на эти адреса скрытой копией. Разделяйте их запятыми. Убрать адрес из письма можно в поле «Скрытая».
 # { $address } is where replies go.
 settings-addresses-reply-to = Ответы приходят на { $address }
 # A pill beside an address that Gmail lists.

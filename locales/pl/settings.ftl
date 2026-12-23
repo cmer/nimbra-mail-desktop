@@ -24,6 +24,7 @@ settings-cancel = Anuluj
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Bez nazwy
 settings-address-name-placeholder = Jan Kowalski
+settings-always-bcc-placeholder = archiwum@example.com
 settings-alias-name-placeholder = Nazwa
 settings-search = Szukaj ustawień
 settings-shortcuts-search = Szukaj skrótów
@@ -401,6 +402,8 @@ settings-addresses-account-jmap = Adresy, z których to konto może wysyłać, t
 settings-addresses-account-other = Inne adresy, z których to konto wysyła. Odpowiedź wychodzi z adresu, na który wysłano wiadomość.
 settings-addresses-name = Twoje imię i nazwisko
 settings-addresses-name-detail = Poczta z tego adresu wychodzi z nim, np. „Jan Kowalski <jan@kowalski.pl>”. Zostaw puste, aby wysyłać sam adres.
+settings-always-bcc = Zawsze UDW
+settings-always-bcc-detail = Każda wiadomość wysłana z tego konta, także odpowiedzi i przekazania, trafia na te adresy jako UDW. Oddziel je przecinkami. Z wiadomości usuniesz adres w polu UDW.
 # { $address } is where replies go.
 settings-addresses-reply-to = Odpowiedzi trafiają na { $address }
 # A pill beside an address that Gmail lists.

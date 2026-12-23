@@ -4236,6 +4236,125 @@ fn reply_all_in_the_composer_adds_everyone_and_reply_takes_out_only_those() {
     );
 }
 
+/// Always Bcc for the account shown (Settings › Composing › Addresses).
+fn always_bcc(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, addresses: &[&str]) {
+    nimbra.update(cx, |n, _| {
+        let id = n.account_id.clone();
+        let addresses: Vec<String> = addresses.iter().map(|a| a.to_string()).collect();
+        n.settings.set_always_bcc_of(&id, &addresses);
+    });
+}
+
+#[test]
+fn always_bcc_goes_on_new_messages_and_replies_once() {
+    let fake = inbox();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    always_bcc(&nimbra, cx, &["crm@example.com", "t1@example.com"]);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
+    cx.run_until_parked();
+    assert_eq!(pills(&nimbra, cx)[2], ["crm@example.com", "t1@example.com"]);
+    assert!(
+        nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.show_cc)),
+        "Bcc shows what goes out"
+    );
+    // A reply to t1 is to t1 already: only the other one goes as Bcc.
+    open_the_top(cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert_eq!(pills(&nimbra, cx)[0], ["t1@example.com"]);
+    assert_eq!(pills(&nimbra, cx)[2], ["crm@example.com"]);
+    // Made a forward, it goes to no one yet: both again.
+    nimbra.update(cx, |n, cx| n.switch_answer(ComposeKind::Forward, cx));
+    cx.run_until_parked();
+    assert_eq!(pills(&nimbra, cx)[2], ["crm@example.com", "t1@example.com"]);
+}
+
+/// `write_new`'s message, with the Cc and Bcc row open (Always Bcc opens it): Tab from To
+/// goes through Cc and Bcc, so Subject is gone to by itself.
+fn write_with_bcc_open(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
+    cx.simulate_keystrokes("c");
+    cx.simulate_input("mira@example.com");
+    nimbra.update(cx, |n, cx| n.focus_field(Field::Subject, None, cx));
+    cx.run_until_parked();
+    cx.simulate_input("Lunch");
+    cx.simulate_keystrokes("tab");
+    cx.simulate_input("See you at noon");
+    cx.run_until_parked();
+}
+
+#[test]
+fn always_bcc_taken_out_of_one_message_is_sent_without_it() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    always_bcc(&nimbra, cx, &["crm@example.com"]);
+    write_with_bcc_open(&nimbra, cx);
+    cx.simulate_keystrokes("secondary-enter");
+    cx.run_until_parked();
+    let undo = undo_time(&nimbra, cx);
+    wait(cx, undo);
+    let bcc = |fake: &Fake| -> Vec<String> {
+        fake.sent
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|m| m.bcc.clone())
+            .collect()
+    };
+    assert_eq!(sent(&fake), mira());
+    assert_eq!(bcc(&fake), ["crm@example.com"]);
+    // The next one, with its Bcc pill taken out: to Mira alone.
+    write_with_bcc_open(&nimbra, cx);
+    nimbra.update(cx, |n, cx| {
+        if let Some(c) = &mut n.compose {
+            c.chips[2].clear();
+        }
+        n.composer_changed(cx);
+    });
+    cx.simulate_keystrokes("secondary-enter");
+    cx.run_until_parked();
+    let undo = undo_time(&nimbra, cx);
+    wait(cx, undo);
+    assert_eq!(bcc(&fake), ["crm@example.com", ""]);
+}
+
+#[test]
+fn always_bcc_follows_the_account_from_changes_to() {
+    let (work, home) = (
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    );
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
+    let lists = [
+        vec!["crm@work.example".to_string()],
+        vec!["me@home.example".to_string()],
+    ];
+    nimbra.update(cx, |n, _| {
+        n.settings.set_always_bcc_of(&ids[0], &lists[0]);
+        n.settings.set_always_bcc_of(&ids[1], &lists[1]);
+    });
+    nimbra.update(cx, |n, cx| n.open_compose_from(ComposeKind::New, None, cx));
+    cx.run_until_parked();
+    let from = nimbra
+        .read_with(cx, |n, _| n.compose_from())
+        .expect("a composer");
+    let (now, other) = if from == ids[0] { (0, 1) } else { (1, 0) };
+    assert_eq!(pills(&nimbra, cx)[2], lists[now]);
+    // One added by hand stays; the first account's go, the other's come.
+    nimbra.update(cx, |n, cx| {
+        if let Some(c) = &mut n.compose {
+            c.chips[2].push("cy@example.com".into());
+        }
+        n.set_compose_account(ids[other].clone(), None, cx);
+    });
+    cx.run_until_parked();
+    let mut want = vec!["cy@example.com".to_string()];
+    want.extend(lists[other].iter().cloned());
+    assert_eq!(pills(&nimbra, cx)[2], want);
+}
+
 #[test]
 fn a_and_r_on_the_message_being_answered_switch_its_reply_in_place() {
     let fake = inbox();

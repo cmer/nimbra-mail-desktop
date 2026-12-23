@@ -301,3 +301,67 @@ fn with_conversations_off_the_panel_finds_kept_messages_older_than_the_list() {
     search(cx, "zebra");
     assert_eq!(hits(&nimbra, cx), [zebra.as_str()]);
 }
+
+/// An account whose inbox has `w1`, from the last few seconds (kept on this computer), and
+/// the search `sender`: the kept mail finds it (its sender is "Sender w1", and the kept
+/// mail finds any case, and words starting so), the server's search (by subject, as
+/// Gmail's whole words differ from the kept mail's prefixes) does not.
+fn found_only_here() -> Arc<Fake> {
+    let now = chrono::Utc::now().timestamp_millis();
+    let fake = Fake::new("me@work.example");
+    fake.add(Fake::thread("w1", &["INBOX"], now - 1_000));
+    fake
+}
+
+fn kept_finds(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, words: &str) -> usize {
+    nimbra.read_with(cx, |n, _| {
+        let db = n.db_of(&n.account_id).expect("the kept mail");
+        db.flush(std::time::Instant::now() + Duration::from_secs(3));
+        let query = read_query(words).expect("a query");
+        db.search(&query, 10, |_| None).expect("searched").len()
+    })
+}
+
+/// Issue 1187: a result opened from the panel, then "No results" a second later.
+#[test]
+fn a_result_found_on_this_mac_stays_listed_after_opening_it() {
+    // Each seed orders the tasks its own way: the kept mail's answer before the server's
+    // (as with Gmail, slower than this Mac) in some.
+    for seed in 0..10 {
+        opened_from_the_panel(seed);
+    }
+}
+
+fn opened_from_the_panel(seed: u64) {
+    eprintln!("seed {seed}");
+    let mut app = gpui::TestAppContext::build(gpui::TestDispatcher::new(seed), None);
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[found_only_here()]);
+    assert_eq!(kept_finds(&nimbra, cx, "sender"), 1);
+    search(cx, "sender");
+    assert_eq!(hits(&nimbra, cx), ["w1"]);
+    // Past "See all results", the first result.
+    cx.simulate_keystrokes("down enter");
+    wait(cx, Duration::from_secs(2));
+    assert_eq!(
+        rows(&nimbra, cx),
+        ["w1"],
+        "the result opened is still listed"
+    );
+    assert_eq!(open_thread(&nimbra, cx).as_deref(), Some("w1"));
+}
+
+/// The same with "See all results": the kept mail's hits, then the server's empty answer.
+#[test]
+fn results_found_on_this_mac_stay_listed_when_the_server_finds_none() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[found_only_here()]);
+    assert_eq!(kept_finds(&nimbra, cx, "sender"), 1);
+    search(cx, "sender");
+    cx.simulate_keystrokes("enter");
+    wait(cx, Duration::from_secs(2));
+    assert_eq!(
+        rows(&nimbra, cx),
+        ["w1"],
+        "what this Mac found stays listed"
+    );
+}

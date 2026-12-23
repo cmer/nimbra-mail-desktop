@@ -2534,10 +2534,17 @@ impl Nimbra {
                         if !this.writes.any() {
                             this.shifted.remove(&view);
                         }
+                        let more = next_page.is_some();
                         match next_page {
                             Some(page) => this.next_pages.insert(view, page),
                             None => this.next_pages.remove(&view),
                         };
+                        // A search keeps what the kept mail found beside the server's
+                        // answer, which may not match it (Gmail: whole words only).
+                        let mut threads = threads;
+                        if view == View::Search {
+                            this.with_found_here(check, &mut threads, |_| true, |_| more);
+                        }
                         if syncs {
                             this.synced_to.insert(this.record_for(view), history_id);
                         }
@@ -2549,7 +2556,12 @@ impl Nimbra {
                         // A change seen while this was loading may have come after it.
                         this.keep_up(cx);
                     }
-                    Err(error) => this.check_failed(shown, error, cx),
+                    Err(error) => {
+                        // No answer to wait for: a result opened from the search panel stays
+                        // as the kept mail listed it.
+                        this.search_opened = None;
+                        this.check_failed(shown, error, cx);
+                    }
                 }
             })
             .ok();
@@ -2983,6 +2995,7 @@ impl Nimbra {
             if listing.failed == listing.asked
                 && let Some(error) = listing.first_error.take()
             {
+                self.search_opened = None;
                 self.check_failed(shown, error, cx);
                 return false;
             }
@@ -3000,6 +3013,13 @@ impl Nimbra {
                 false
             };
         }
+        // A result opened from the search panel waits for every account's answer
+        // (`search_opened`): it stays listed while open, whichever of them finds it.
+        let opened = if search && !done {
+            self.search_opened.clone()
+        } else {
+            None
+        };
         if !listing.listed {
             let mut rows = rows;
             if search || !done || !listing.unchecked.is_empty() {
@@ -3026,6 +3046,16 @@ impl Nimbra {
                     .iter()
                     .map(|m| self.account_of(m).to_string())
                     .collect();
+                // The accounts heard from keep what the kept mail found beside their answer.
+                if search {
+                    let pages = self.all_next.get(&view);
+                    self.with_found_here(
+                        listing.check,
+                        &mut rows,
+                        |id| self.search_heard_from(listing.check, id),
+                        |id| pages.is_some_and(|pages| pages.contains_key(id)),
+                    );
+                }
                 crate::listing::insert_by_date(
                     &mut rows,
                     waiting,
@@ -3038,17 +3068,31 @@ impl Nimbra {
         } else {
             // A carried account's rows from before give way to what it answered. In a search
             // every account's rows on screen are the kept mail's hits, carried or put in
-            // later (`search_kept_first`): its server's answer takes their place.
+            // later (`search_kept_first`): they go back in with its server's answer, beside
+            // what it found (`with_found_here`), so a hit only this Mac found stays.
             let replaced: HashSet<String> = if search {
                 fresh.clone()
             } else {
                 listing.carried.intersection(&fresh).cloned().collect()
             };
+            let mut rows = rows;
+            if search {
+                let pages = self.all_next.get(&view);
+                self.with_found_here(
+                    listing.check,
+                    &mut rows,
+                    |id| replaced.contains(id),
+                    |id| pages.is_some_and(|pages| pages.contains_key(id)),
+                );
+            }
             listing.carried.retain(|id| !replaced.contains(id));
             if !rows.is_empty() || !replaced.is_empty() {
                 // Late rows: in at their dates.
                 self.insert_late_rows(rows, &replaced, cx);
             }
+        }
+        if opened.is_some() {
+            self.search_opened = opened;
         }
         if done && listing.failed == 0 {
             self.checked.insert(self.record_for(view), listing.seen);
@@ -3092,6 +3136,38 @@ impl Nimbra {
         for (store, record, rows) in records_answered(sources, parts) {
             store.save_soon(&record, rows);
         }
+    }
+
+    /// A search's answer of `check` from the servers (`answer`), with what the kept mail
+    /// found for it (`search_found_here`) of the accounts `heard` put in at its dates
+    /// (`listing::with_found_here`): an account whose answer has a next page (`more`) takes
+    /// only the hits as new as its last row.
+    pub(super) fn with_found_here(
+        &self,
+        check: u64,
+        answer: &mut Vec<Mail>,
+        heard: impl Fn(&str) -> bool,
+        more: impl Fn(&str) -> bool,
+    ) {
+        let Some((of, here)) = &self.search_found_here else {
+            return;
+        };
+        if *of != check {
+            return;
+        }
+        let here: Vec<Mail> = here
+            .iter()
+            .filter(|m| heard(self.account_of(m)))
+            .cloned()
+            .collect();
+        crate::listing::with_found_here(
+            answer,
+            here,
+            |m| self.account_of(m).to_string(),
+            |account| more(account),
+            |m| self.thread_key(m),
+            |m| m.timestamp_ms,
+        );
     }
 
     /// Whether `account`'s server has answered every account's search of `check`.

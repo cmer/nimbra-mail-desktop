@@ -24,6 +24,7 @@ settings-cancel = Avbryt
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Namnlös
 settings-address-name-placeholder = Anna Andersson
+settings-always-bcc-placeholder = arkiv@example.com
 settings-alias-name-placeholder = Namn
 settings-search = Sök inställningar
 settings-shortcuts-search = Sök kortkommandon
@@ -389,6 +390,8 @@ settings-addresses-account-jmap = Adresserna som kontot kan skicka från, som se
 settings-addresses-account-other = Andra adresser som kontot skickar från. Ett svar skickas från den adress som meddelandet skickades till.
 settings-addresses-name = Ditt namn
 settings-addresses-name-detail = E-post från den här adressen skickas med namnet, som i ”Anna Andersson <anna@andersson.se>”. Lämna tomt för att bara skicka adressen.
+settings-always-bcc = Alltid dold kopia
+settings-always-bcc-detail = Varje meddelande som kontot skickar, även svar och vidarebefordringar, går till de här adresserna som dold kopia. Skilj dem åt med kommatecken. Ta bort en från ett meddelande i fältet Dold kopia.
 # { $address } is where replies go.
 settings-addresses-reply-to = Svar går till { $address }
 # A pill beside an address that Gmail lists.

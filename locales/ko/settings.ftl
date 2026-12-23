@@ -24,6 +24,7 @@ settings-cancel = 취소
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 제목 없음
 settings-address-name-placeholder = 홍길동
+settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 이름
 settings-search = 설정 검색
 settings-shortcuts-search = 단축키 검색
@@ -383,6 +384,8 @@ settings-addresses-account-jmap = 서버에 표시된, 이 계정에서 보낼 �
 settings-addresses-account-other = 이 계정에서 사용하는 다른 발신 주소입니다. 답장은 원래 메시지를 받은 주소에서 보내집니다.
 settings-addresses-name = 이름
 settings-addresses-name-detail = 이 주소에서 보내는 메일에 “홍길동 <gildong@example.com>”처럼 함께 표시됩니다. 주소만 보내려면 비워 두십시오.
+settings-always-bcc = 항상 숨은 참조
+settings-always-bcc-detail = 이 계정에서 보내는 모든 메시지(답장과 전달 포함)가 이 주소로 숨은 참조로 전송됩니다. 쉼표로 구분하세요. 메시지마다 숨은 참조에서 뺄 수 있습니다.
 # { $address } is where replies go.
 settings-addresses-reply-to = 답장 받을 주소: { $address }
 # A pill beside an address that Gmail lists.

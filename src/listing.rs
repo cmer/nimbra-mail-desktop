@@ -128,6 +128,39 @@ pub fn replace_late<T, K: Hash + Eq>(
     insert_by_date(list, late, key, at);
 }
 
+/// A search's answer from the servers (`answer`), with what the kept mail on this computer
+/// found for it (`here`) put in at its dates, never in its place: the kept mail matches any
+/// case and accent, and words by their start, where Gmail matches whole words only, so it
+/// finds what a server may not. A thread both found is listed once, as the server has it.
+/// While an account's answer goes on (`more`, a next page), only its kept hits as new as
+/// its oldest row there go in, so the next page neither repeats one nor leaves a gap.
+pub fn with_found_here<T, K: Hash + Eq, A: Hash + Eq>(
+    answer: &mut Vec<T>,
+    here: Vec<T>,
+    account: impl Fn(&T) -> A,
+    more: impl Fn(&A) -> bool,
+    key: impl Fn(&T) -> K,
+    at: impl Fn(&T) -> i64,
+) {
+    let mut oldest: HashMap<A, i64> = HashMap::new();
+    for row in answer.iter() {
+        let when = at(row);
+        oldest
+            .entry(account(row))
+            .and_modify(|old| *old = (*old).min(when))
+            .or_insert(when);
+    }
+    let here: Vec<T> = here
+        .into_iter()
+        .filter(|row| {
+            let of = account(row);
+            // An account with more to come and nothing on this page: its next page has them.
+            !more(&of) || oldest.get(&of).is_some_and(|&floor| at(row) >= floor)
+        })
+        .collect();
+    insert_by_date(answer, here, key, at);
+}
+
 /// Every account's mailbox going on screen with the answers in so far (`fetch_every`):
 /// whether an account's rows already on screen stay there. Outside a search they are the
 /// mailbox as it was listed before, kept while the account is still to answer (`answered`)
@@ -136,7 +169,7 @@ pub fn replace_late<T, K: Hash + Eq>(
 /// than show an empty one. In a search they are the hits the mail on this Mac found for it
 /// (`search_kept_first`): they stay until the account's server has answered with its own
 /// (`heard`), also once it failed or ran out of time, so a slow server never takes away
-/// what is already found.
+/// what is already found; once it has, they go in with its answer (`with_found_here`).
 pub fn earlier_rows_stay(
     search: bool,
     done: bool,
@@ -215,6 +248,69 @@ mod tests {
         let mut list = list.to_vec();
         insert_by_date(&mut list, late.to_vec(), |r| r.0, |r| r.1);
         list
+    }
+
+    /// Rows of one account, `(thread, date)`; the server's answer has `more` or not.
+    fn with_here(answer: &[Row], here: &[Row], more: bool) -> Vec<Row> {
+        let mut list = answer.to_vec();
+        with_found_here(&mut list, here.to_vec(), |_| (), |_| more, |r| r.0, |r| r.1);
+        list
+    }
+
+    #[test]
+    fn what_this_computer_found_stays_beside_the_servers_answer() {
+        // The server found none: the kept mail's hits stay.
+        assert_eq!(
+            with_here(&[], &[("w", 5), ("v", 2)], false),
+            [("w", 5), ("v", 2)]
+        );
+        // A thread both found is listed once, as the server has it; the others at their dates.
+        assert_eq!(
+            with_here(
+                &[("a", 6), ("b", 3)],
+                &[("b", 1), ("w", 5), ("v", 2)],
+                false
+            ),
+            [("a", 6), ("w", 5), ("b", 3), ("v", 2)]
+        );
+    }
+
+    #[test]
+    fn with_a_next_page_only_hits_as_new_as_its_last_row_go_in() {
+        assert_eq!(
+            with_here(&[("a", 6), ("b", 3)], &[("w", 5), ("e", 3), ("v", 2)], true),
+            [("a", 6), ("w", 5), ("b", 3), ("e", 3)]
+        );
+        // Nothing on this page: the next has them.
+        assert!(with_here(&[], &[("w", 5)], true).is_empty());
+    }
+
+    #[test]
+    fn each_accounts_next_page_cuts_only_its_own_hits() {
+        // (thread, date) of account 1 or 2; only account 1 has a next page.
+        type Of = (&'static str, i64, u8);
+        let mut list: Vec<Of> = vec![("a", 6, 1), ("b", 4, 2), ("c", 3, 1)];
+        let here: Vec<Of> = vec![("w", 5, 1), ("v", 2, 1), ("u", 1, 2), ("a", 6, 2)];
+        with_found_here(
+            &mut list,
+            here,
+            |r| r.2,
+            |a| *a == 1,
+            |r| (r.0, r.2),
+            |r| r.1,
+        );
+        // Account 1's `v` is older than its last row (`c`); account 2 has all its hits.
+        assert_eq!(
+            list,
+            [
+                ("a", 6, 1),
+                ("a", 6, 2),
+                ("w", 5, 1),
+                ("b", 4, 2),
+                ("c", 3, 1),
+                ("u", 1, 2)
+            ]
+        );
     }
 
     #[test]

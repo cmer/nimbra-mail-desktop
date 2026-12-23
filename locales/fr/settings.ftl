@@ -24,6 +24,7 @@ settings-cancel = Annuler
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Sans titre
 settings-address-name-placeholder = Jean Dupont
+settings-always-bcc-placeholder = archives@example.com
 settings-alias-name-placeholder = Nom
 settings-search = Rechercher un réglage
 settings-shortcuts-search = Rechercher un raccourci
@@ -389,6 +390,8 @@ settings-addresses-account-jmap = Les adresses depuis lesquelles ce compte peut 
 settings-addresses-account-other = Les autres adresses depuis lesquelles ce compte envoie. Une réponse part de celle à laquelle le message a été envoyé.
 settings-addresses-name = Votre nom
 settings-addresses-name-detail = Les messages de cette adresse partent avec ce nom, comme dans « Jean Dupont <jean@dupont.fr> ». Laissez vide pour n’envoyer que l’adresse.
+settings-always-bcc = Toujours en Cci
+settings-always-bcc-detail = Chaque message envoyé par ce compte, réponses et transferts compris, part aussi vers ces adresses en Cci. Séparez-les par des virgules. Retirez-en une d’un message dans son champ Cci.
 # { $address } is where replies go.
 settings-addresses-reply-to = Réponses à { $address }
 # A pill beside an address that Gmail lists.

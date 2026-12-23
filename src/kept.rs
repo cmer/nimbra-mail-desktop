@@ -1643,8 +1643,10 @@ impl Nimbra {
     }
 
     /// A search lists what the kept mail has at once, while the servers are asked
-    /// (`check`): their answer, which goes further back and knows their words, takes its
-    /// place when it comes. The account shown's kept mail for its own search; for every
+    /// (`check`): their answer, which goes further back, goes in beside it when it comes
+    /// (`with_found_here`), and it beside theirs when it comes after them. The kept mail
+    /// matches any case and accent, and words by their start, so it finds what a server may
+    /// not (Gmail matches whole words). The account shown's kept mail for its own search; for every
     /// account's (`View::every(View::Search)`), that of each account searched, newest first.
     /// Only what the kept mail surely finds (`MailStore::search`).
     /// Nothing when no account searched keeps mail.
@@ -1686,33 +1688,52 @@ impl Nimbra {
                 ))
                 .await;
             this.update(cx, |this, cx| {
-                // The servers answered first, or the search changed: their answer stands.
-                // Every account's check runs until the last account answers; it may be over
-                // before the kept mail answers (a server that failed or ran out of time),
-                // and its hits of accounts not heard from are still wanted.
-                let wanted = this.checks.is_current(check, view, &query)
-                    || (view.is_every() && this.checks.is_latest(check));
+                // The search changed, or another check started since: not for it. A check
+                // over already had its servers' answer (or every account's, failed or out of
+                // time): the kept mail's hits go in beside it.
+                let current = this.checks.is_current(check, view, &query);
                 if this.account_gen != generation
                     || this.mailbox != view
                     || this.query != query
-                    || !wanted
+                    || !this.checks.is_latest(check)
                     || mails.is_empty()
                 {
                     return;
                 }
-                // Some accounts' servers have answered already: the hits of those still to
-                // answer go in at their dates, and stay until their servers answer.
-                if view.is_every() && this.status != Status::Loading {
-                    let waiting: Vec<Mail> = mails
-                        .into_iter()
-                        .filter(|m| !this.search_heard_from(check, this.account_of(m)))
-                        .collect();
-                    if !waiting.is_empty() {
+                this.search_found_here = Some((check, mails.clone()));
+                // Some servers have answered already: the hits go in at their dates, those of
+                // accounts still to answer until their servers do, those of the others
+                // beside their answers (as new as their last rows, while they have more).
+                if !current || (view.is_every() && this.status != Status::Loading) {
+                    let pages = if view.is_every() {
+                        this.all_next.get(&view)
+                    } else {
+                        None
+                    };
+                    let more = |id: &str| {
+                        if view.is_every() {
+                            this.search_heard_from(check, id)
+                                && pages.is_some_and(|pages| pages.contains_key(id))
+                        } else {
+                            this.next_pages.contains_key(&view)
+                        }
+                    };
+                    let mut list = this.listed();
+                    let before = list.len();
+                    crate::listing::with_found_here(
+                        &mut list,
+                        mails,
+                        |m| this.account_of(m).to_string(),
+                        |id| more(id),
+                        |m| this.thread_key(m),
+                        |m| m.timestamp_ms,
+                    );
+                    if list.len() > before {
                         eprintln!(
-                            "nimbra: Search from the kept mail, waiting accounts ({} threads)",
-                            waiting.len()
+                            "nimbra: Search from the kept mail, beside the servers' ({} threads)",
+                            list.len() - before
                         );
-                        this.insert_late_rows(waiting, &HashSet::new(), cx);
+                        this.install_found_here(list, current, cx);
                         // Every server failed, but this Mac has matches: they show, not the
                         // error.
                         if matches!(this.status, Status::Failed(_)) {
@@ -1727,7 +1748,7 @@ impl Nimbra {
                     "nimbra: Search from the kept mail ({} threads)",
                     mails.len()
                 );
-                this.install(mails, cx);
+                this.install_found_here(mails, true, cx);
                 if this.status == Status::Loading {
                     this.status = Status::Ready;
                 }
@@ -1736,6 +1757,17 @@ impl Nimbra {
             .ok();
         })
         .detach();
+    }
+
+    /// Lists the kept mail's hits for a search (`search_kept_first`). While the servers are
+    /// still to answer (`waiting`), a result opened from the search panel waits for them
+    /// (`search_opened`), which keeps it listed while it is open even if they do not find it.
+    fn install_found_here(&mut self, rows: Vec<Mail>, waiting: bool, cx: &mut Context<Self>) {
+        let opened = self.search_opened.clone();
+        self.install(rows, cx);
+        if waiting {
+            self.search_opened = opened;
+        }
     }
 }
 

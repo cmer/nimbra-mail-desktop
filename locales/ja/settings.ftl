@@ -24,6 +24,7 @@ settings-cancel = キャンセル
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 名称未設定
 settings-address-name-placeholder = 山田 太郎
+settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名前
 settings-search = 設定を検索
 settings-shortcuts-search = ショートカットを検索
@@ -383,6 +384,8 @@ settings-addresses-account-jmap = サーバーに登録されている、この�
 settings-addresses-account-other = このアカウントで使うほかの送信元アドレスです。返信は、元のメッセージの宛先だったアドレスから送信されます。
 settings-addresses-name = 名前
 settings-addresses-name-detail = このアドレスからのメールには、「山田 太郎 <taro@yamada.jp>」のように名前が付きます。空欄にするとアドレスのみで送信します。
+settings-always-bcc = 常にBcc
+settings-always-bcc-detail = このアカウントから送るすべてのメッセージ（返信と転送も）は、これらのアドレスにBccで届きます。カンマで区切ってください。メッセージごとにBcc欄から外せます。
 # { $address } is where replies go.
 settings-addresses-reply-to = 返信先：{ $address }
 # A pill beside an address that Gmail lists.

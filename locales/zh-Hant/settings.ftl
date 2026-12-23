@@ -24,6 +24,7 @@ settings-cancel = 取消
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 未命名
 settings-address-name-placeholder = 王小明
+settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名稱
 settings-search = 搜尋設定
 settings-shortcuts-search = 搜尋快速鍵
@@ -386,6 +387,8 @@ settings-addresses-account-jmap = 此帳號可用來寄信的地址，依其伺�
 settings-addresses-account-other = 此帳號用來寄信的其他地址。回覆會從原郵件的收件地址寄出。
 settings-addresses-name = 你的名字
 settings-addresses-name-detail = 從此地址寄出的郵件會附上這個名字，例如「王小明 <ming@example.com>」。留空則只寄出地址。
+settings-always-bcc = 一律密件副本
+settings-always-bcc-detail = 此帳號寄出的每封郵件（包括回覆與轉寄）都會以密件副本寄給這些地址。以逗號分隔。可在單封郵件的密件副本欄中移除。
 # { $address } is where replies go.
 settings-addresses-reply-to = 回覆會寄到 { $address }
 # A pill beside an address that Gmail lists.

@@ -24,6 +24,7 @@ settings-cancel = Ακύρωση
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Χωρίς τίτλο
 settings-address-name-placeholder = Γιάννης Παπαδόπουλος
+settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Όνομα
 settings-search = Αναζήτηση ρυθμίσεων
 settings-shortcuts-search = Αναζήτηση συντομεύσεων
@@ -389,6 +390,8 @@ settings-addresses-account-jmap = Οι διευθύνσεις από τις οπ
 settings-addresses-account-other = Άλλες διευθύνσεις από τις οποίες στέλνει αυτός ο λογαριασμός. Μια απάντηση στέλνεται από τη διεύθυνση στην οποία είχε σταλεί το μήνυμα.
 settings-addresses-name = Το όνομά σας
 settings-addresses-name-detail = Τα μηνύματα από αυτή τη διεύθυνση στέλνονται με αυτό, όπως «Γιάννης Παπαδόπουλος <giannis@example.com>». Αφήστε το κενό για να στέλνεται μόνο η διεύθυνση.
+settings-always-bcc = Πάντα κρυφή κοινοποίηση
+settings-always-bcc-detail = Κάθε μήνυμα που στέλνει αυτός ο λογαριασμός, και οι απαντήσεις και οι προωθήσεις, πηγαίνει σε αυτές τις διευθύνσεις ως κρυφή κοινοποίηση. Χωρίστε τες με κόμματα. Αφαιρέστε μία από ένα μήνυμα στο πεδίο Κρυφή κοιν.
 # { $address } is where replies go.
 settings-addresses-reply-to = Οι απαντήσεις πηγαίνουν στο { $address }
 # A pill beside an address that Gmail lists.

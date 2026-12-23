@@ -24,6 +24,7 @@ settings-cancel = Avbryt
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Uten navn
 settings-address-name-placeholder = Ola Nordmann
+settings-always-bcc-placeholder = arkiv@example.com
 settings-alias-name-placeholder = Navn
 settings-search = Søk i innstillinger
 settings-shortcuts-search = Søk i snarveier
@@ -389,6 +390,8 @@ settings-addresses-account-jmap = Adressene denne kontoen kan sende fra, slik tj
 settings-addresses-account-other = Andre adresser denne kontoen sender fra. Et svar sendes fra den adressen meldingen ble sendt til.
 settings-addresses-name = Navnet ditt
 settings-addresses-name-detail = E-post fra denne adressen sendes med det, som i «Ola Nordmann <ola@nordmann.no>». La feltet stå tomt for å sende bare adressen.
+settings-always-bcc = Alltid blindkopi
+settings-always-bcc-detail = Hver melding denne kontoen sender, også svar og videresendinger, går til disse adressene som blindkopi. Skill dem med komma. Fjern en fra en melding i feltet Blindkopi.
 # { $address } is where replies go.
 settings-addresses-reply-to = Svar går til { $address }
 # A pill beside an address that Gmail lists.

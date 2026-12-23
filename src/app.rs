@@ -1442,6 +1442,10 @@ pub struct Nimbra {
     /// (`Checks::start`): the kept mail's hits of the others stay on screen until they do
     /// (`listing::earlier_rows_stay`).
     search_heard: Option<(u64, HashSet<String>)>,
+    /// What the kept mail on this Mac found for a search, for its check
+    /// (`search_kept_first`): put in with the servers' answers (`with_found_here`), as it
+    /// matches what they may not (any case and accent, words by their start).
+    search_found_here: Option<(u64, Vec<Mail>)>,
     /// The words of the search listed, lit in its rows (`finder::found_words`).
     search_words: Vec<String>,
     /// The mail on this Mac, ready to search, while the search panel is open.
@@ -1627,7 +1631,8 @@ pub struct Nimbra {
     /// A thread to open once it appears in the list (from a clicked notification or a
     /// search result).
     open_when_listed: Option<mailbox::Wanted>,
-    /// The search result that was clicked, until the results it belongs to are listed.
+    /// The search result that was clicked, until the servers' results it belongs to are
+    /// listed: the kept mail's answer before theirs leaves it waiting.
     search_opened: Option<Mail>,
     /// A background fetch of thread contents is running.
     prefetching: bool,
@@ -2297,6 +2302,7 @@ impl Nimbra {
             search_total: None,
             server_search: None,
             search_heard: None,
+            search_found_here: None,
             search_words: Vec::new(),
             finder_index: None,
             finder_sel: 0,
